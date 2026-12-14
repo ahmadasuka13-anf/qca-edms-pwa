@@ -13995,8 +13995,66 @@ function exportCCDetailCSV_() {
 
     function ccrNum_(n) { return Number(n || 0).toLocaleString('id-ID'); }
 
-    /** Menggambar laporan dan mengembalikan canvas. */
-    function drawCCReportCanvas_() {
+    var CCR_MONO_ = 'Consolas, "SFMono-Regular", Menlo, "Liberation Mono", monospace';
+
+    /** Label teks kecil sebagai pengganti ikon. Mengembalikan lebar label. */
+    function ccrTag_(ctx, x, yMid, text, bg, fg, size) {
+      ctx.font = '700 ' + size + 'px ' + CCR_MONO_;
+      var w = ctx.measureText(text).width + size;
+      var h = size + 10;
+      ctx.fillStyle = bg;
+      ccrRound_(ctx, x, yMid - h / 2, w, h, 4); ctx.fill();
+      ctx.fillStyle = fg;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x + size / 2, yMid + 1);
+      ctx.textBaseline = 'alphabetic';
+      return w;
+    }
+
+    /** Memecah teks menjadi baris sesuai lebar maksimum. */
+    function ccrWrap_(ctx, text, maxW) {
+      var words = String(text || '').split(/\s+/), lines = [], cur = '';
+      words.forEach(function (wd) {
+        var test = cur ? cur + ' ' + wd : wd;
+        if (cur && ctx.measureText(test).width > maxW) { lines.push(cur); cur = wd; }
+        else cur = test;
+      });
+      if (cur) lines.push(cur);
+      return lines;
+    }
+
+    /** Kalimat ringkasan laporan, disusun dari angka yang sama dengan gambar. */
+    function buildCCReportNarrative_(projects, s, discKeys, dateLabel) {
+      var paras = [];
+      var tone = s.progress >= 80 ? 'Progres penutupan dokumen sudah baik.' :
+                 (s.progress >= 50 ? 'Progres penutupan dokumen berjalan, tetapi masih perlu didorong.' :
+                  'Progres penutupan dokumen masih rendah dan perlu perhatian.');
+      paras.push('Per ' + dateLabel + ', tercatat ' + ccrNum_(s.total) + ' dokumen mutu dari ' + projects.length +
+        ' proyek aktif. Sebanyak ' + ccrNum_(s.closed) + ' dokumen (' + s.progress + '%) telah closed, sementara ' +
+        ccrNum_(s.open) + ' dokumen masih open dan memerlukan tindak lanjut. ' + tone);
+
+      var oldest = null;
+      projects.forEach(function (p) {
+        if ((p.open || 0) > 0 && (!oldest || (p.oldestOpenDays || 0) > (oldest.oldestOpenDays || 0))) oldest = p;
+      });
+      if (s.critical > 0) {
+        paras.push(s.critical + ' proyek berstatus kritis' +
+          (oldest ? ', dengan aging terlama di proyek ' + oldest.code + ' (' + (oldest.oldestOpenDays || 0) + ' hari)' : '') +
+          '. Mohon PIC terkait memprioritaskan penyelesaian dokumen open di proyek tersebut.');
+      } else if (s.warning > 0) {
+        paras.push('Tidak ada proyek kritis, namun ' + s.warning + ' proyek berstatus waspada dan perlu dipantau agar tidak menjadi kritis.');
+      } else {
+        paras.push('Seluruh proyek berada dalam batas aman. Pertahankan ritme penutupan dokumen seperti saat ini.');
+      }
+      if (discKeys.length) {
+        paras.push('Volume ITR terbesar berasal dari disiplin ' + discKeys[0].replace(/^ITR\s+/i, '') +
+          ' (' + ccrNum_(s.itrByDisc[discKeys[0]]) + ' dokumen).');
+      }
+      return paras;
+    }
+
+    /** Menggambar laporan dan mengembalikan canvas. logo: Image yang sudah dimuat, atau null. */
+    function drawCCReportCanvas_(logo) {
       var projects = getCCReportProjects_();
       var s = summarizeCCReport_(projects);
       var FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -14007,10 +14065,25 @@ function exportCCDetailCSV_() {
       var discKeys = Object.keys(s.itrByDisc).sort(function (a, b) { return s.itrByDisc[b] - s.itrByDisc[a]; }).slice(0, 6);
       var attention = projects.filter(function (p) { return p.health === 'red' && p.open > 0; }).slice(0, 5);
 
+      var now = new Date();
+      var dayName = now.toLocaleDateString('id-ID', { weekday: 'long' });
+      var dateStr = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+      var timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+      // Kalimat catatan: ukur dulu agar tinggi kartu pas
+      var narrative = buildCCReportNarrative_(projects, s, discKeys, dayName + ', ' + dateStr + ' pukul ' + timeStr);
+      var NARR_FONT = '500 19px ' + FONT, NARR_LH = 30;
+      var mctx = document.createElement('canvas').getContext('2d');
+      mctx.font = NARR_FONT;
+      var narrLines = narrative.map(function (p) { return ccrWrap_(mctx, p, CW - 56); });
+      var narrCount = narrLines.reduce(function (a, l) { return a + l.length; }, 0);
+
       // Tata letak vertikal
       var yCard = 210, hCard = 230;
       var yKpi = yCard + hCard + 28, hKpi = 150;
-      var yProj = yKpi + hKpi + 44;
+      var yNarr = yKpi + hKpi + 28;
+      var hNarr = 78 + narrCount * NARR_LH + (narrLines.length - 1) * 12 + 22;
+      var yProj = yNarr + hNarr + 28;
       var rowH = 74;
       var hProj = 64 + 46 + Math.max(shown.length, 1) * rowH + (more > 0 ? 50 : 16);
       var yBottom = yProj + hProj + 28;
@@ -14043,13 +14116,25 @@ function exportCCDetailCSV_() {
       ctx.beginPath(); ctx.arc(W - 90, 40, 190, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(W - 300, 300, 110, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-      // garis aksen emas
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(PAD, 52, 54, 5);
+      // Logo perusahaan (jika tersedia), lalu nama perusahaan di sampingnya
+      var brandX = PAD;
+      if (logo && logo.naturalWidth) {
+        var lh = 42, lw = Math.min(200, lh * logo.naturalWidth / logo.naturalHeight);
+        lh = lw * logo.naturalHeight / logo.naturalWidth;
+        ctx.drawImage(logo, PAD, 50 - lh / 2, lw, lh);
+        brandX = PAD + lw + 14;
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.fillRect(brandX, 38, 2, 32);
+        brandX += 16;
+      } else {
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(PAD, 52, 54, 5);
+        brandX = PAD + 68;
+      }
 
       ctx.fillStyle = '#fbbf24';
       ctx.font = '700 17px ' + FONT;
-      ctx.fillText('PT ASUKA ENGINEERING INDONESIA', PAD + 68, 60);
+      ctx.fillText('PT ASUKA ENGINEERING INDONESIA', brandX, 60);
       ctx.fillStyle = '#ffffff';
       ctx.font = '800 50px ' + FONT;
       ctx.fillText('Laporan Status QA/QC', PAD, 122);
@@ -14058,10 +14143,6 @@ function exportCCDetailCSV_() {
       ctx.fillText('Ringkasan Command Center · QC-CMS EDMS', PAD, 158);
 
       // Kotak tanggal (kanan)
-      var now = new Date();
-      var dayName = now.toLocaleDateString('id-ID', { weekday: 'long' });
-      var dateStr = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-      var timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
       ctx.fillStyle = 'rgba(255,255,255,0.12)';
       ccrRound_(ctx, W - PAD - 220, 40, 220, 120, 18); ctx.fill();
       ctx.textAlign = 'center';
@@ -14156,10 +14237,10 @@ function exportCCDetailCSV_() {
 
       // ── KPI ──
       var kpis = [
-        { lbl: 'NFI Unik', val: s.nfi, col: '#2563eb' },
-        { lbl: 'ITR Terverifikasi', val: s.itr, col: '#163d78' },
-        { lbl: 'MRIR Material', val: s.mrir, col: '#d97706' },
-        { lbl: 'Proyek Kritis', val: s.critical, col: s.critical ? '#dc2626' : '#16a34a' }
+        { lbl: 'NFI Unik', tag: 'NFI', val: s.nfi, col: '#2563eb' },
+        { lbl: 'ITR Terverifikasi', tag: 'ITR', val: s.itr, col: '#163d78' },
+        { lbl: 'MRIR Material', tag: 'MRIR', val: s.mrir, col: '#d97706' },
+        { lbl: 'Proyek Kritis', tag: 'KRT', val: s.critical, col: s.critical ? '#dc2626' : '#16a34a' }
       ];
       var kw = (CW - 3 * 20) / 4;
       kpis.forEach(function (k, i) {
@@ -14170,33 +14251,64 @@ function exportCCDetailCSV_() {
         ctx.fillStyle = k.col;
         ctx.fillRect(kx, yKpi, kw, 6);
         ctx.restore();
+        var tgW = ccrTag_(ctx, kx + 22, yKpi + 40, k.tag, k.col + '1f', k.col, 13);
         ctx.fillStyle = '#64748b';
-        ctx.font = '700 15px ' + FONT;
-        ctx.fillText(k.lbl.toUpperCase(), kx + 22, yKpi + 46);
+        ctx.font = '700 13px ' + FONT;
+        ctx.fillText(ccrFit_(ctx, k.lbl.toUpperCase(), kw - 44 - tgW - 10), kx + 22 + tgW + 10, yKpi + 45);
         ctx.fillStyle = k.col;
         ctx.font = '800 46px ' + FONT;
-        ctx.fillText(ccrNum_(k.val), kx + 22, yKpi + 108);
+        ctx.fillText(ccrNum_(k.val), kx + 22, yKpi + 112);
+      });
+
+      // ── Catatan laporan (kalimat ringkasan) ──
+      card(PAD, yNarr, CW, hNarr, 24);
+      ctx.save();
+      ccrRound_(ctx, PAD, yNarr, CW, hNarr, 24); ctx.clip();
+      ctx.fillStyle = '#163d78';
+      ctx.fillRect(PAD, yNarr, 6, hNarr);
+      ctx.restore();
+      var ntW = ccrTag_(ctx, PAD + 28, yNarr + 40, 'CATATAN', '#163d781f', '#163d78', 13);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 22px ' + FONT;
+      ctx.fillText('Ringkasan Laporan', PAD + 28 + ntW + 12, yNarr + 48);
+      var ny = yNarr + 78 + 20;
+      ctx.font = NARR_FONT;
+      narrLines.forEach(function (para, pi) {
+        para.forEach(function (ln) {
+          ctx.fillStyle = pi === 0 ? '#1e293b' : '#334155';
+          ctx.font = NARR_FONT;
+          ctx.fillText(ln, PAD + 28, ny);
+          ny += NARR_LH;
+        });
+        ny += 12;
       });
 
       // ── Tabel status per proyek ──
       card(PAD, yProj, CW, hProj, 24);
+      var spW = ccrTag_(ctx, PAD + 28, yProj + 38, 'PRJ', '#163d781f', '#163d78', 13);
       ctx.fillStyle = '#0f172a';
       ctx.font = '800 26px ' + FONT;
-      ctx.fillText('Status per Proyek', PAD + 28, yProj + 46);
+      ctx.fillText('Status per Proyek', PAD + 28 + spW + 12, yProj + 47);
       // legenda
-      var leg = [['#dc2626', 'Kritis'], ['#f59e0b', 'Waspada'], ['#16a34a', 'Aman']];
-      ctx.font = '600 15px ' + FONT;
+      var HTAG = {
+        red: { t: 'KRT', bg: '#fee2e2', fg: '#b91c1c', lbl: 'Kritis' },
+        yellow: { t: 'WSP', bg: '#fef3c7', fg: '#b45309', lbl: 'Waspada' },
+        green: { t: 'AMN', bg: '#dcfce7', fg: '#15803d', lbl: 'Aman' }
+      };
       var lx = W - PAD - 28;
-      for (var li = leg.length - 1; li >= 0; li--) {
-        var lw = ctx.measureText(leg[li][1]).width;
+      ['green', 'yellow', 'red'].forEach(function (key) {
+        var hd = HTAG[key];
+        ctx.font = '600 15px ' + FONT;
+        var lw = ctx.measureText(hd.lbl).width;
         lx -= lw;
         ctx.fillStyle = '#475569';
-        ctx.fillText(leg[li][1], lx, yProj + 44);
-        lx -= 20;
-        ctx.fillStyle = leg[li][0];
-        ctx.beginPath(); ctx.arc(lx + 7, yProj + 39, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText(hd.lbl, lx, yProj + 45);
+        ctx.font = '700 12px ' + CCR_MONO_;
+        var tw0 = ctx.measureText(hd.t).width + 12;
+        lx -= tw0 + 6;
+        ccrTag_(ctx, lx, yProj + 40, hd.t, hd.bg, hd.fg, 12);
         lx -= 22;
-      }
+      });
 
       var tx = PAD + 28, tw = CW - 56;
       // Kolom: nama s.d. tx+334 | bar 200 + persen + closed/total s.d. ~tx+700 | pill open | aging rata kanan
@@ -14206,14 +14318,13 @@ function exportCCDetailCSV_() {
       ccrRound_(ctx, tx, yh, tw, 40, 10); ctx.fill();
       ctx.fillStyle = '#64748b';
       ctx.font = '700 13px ' + FONT;
-      ctx.fillText('PROYEK', tx + 44, yh + 26);
+      ctx.fillText('PROYEK', tx + 60, yh + 26);
       ctx.fillText('PROGRES CLOSED', colBar, yh + 26);
       ctx.fillText('OPEN', colOpen, yh + 26);
       ctx.textAlign = 'right';
       ctx.fillText('AGING TERLAMA', colAge - 12, yh + 26);
       ctx.textAlign = 'left';
 
-      var healthCol = { red: '#dc2626', yellow: '#f59e0b', green: '#16a34a' };
       if (!shown.length) {
         ctx.fillStyle = '#64748b';
         ctx.font = '500 18px ' + FONT;
@@ -14226,15 +14337,15 @@ function exportCCDetailCSV_() {
           ccrRound_(ctx, tx, ry, tw, rowH - 6, 10); ctx.fill();
         }
         var mid = ry + (rowH - 6) / 2;
-        ctx.fillStyle = healthCol[p.health] || '#94a3b8';
-        ctx.beginPath(); ctx.arc(tx + 20, mid, 8, 0, Math.PI * 2); ctx.fill();
+        var hd = HTAG[p.health] || { t: '---', bg: '#f1f5f9', fg: '#64748b' };
+        ccrTag_(ctx, tx + 10, mid, hd.t, hd.bg, hd.fg, 12);
 
         ctx.fillStyle = '#0f172a';
         ctx.font = '800 20px ' + FONT;
-        ctx.fillText(ccrFit_(ctx, p.code || '-', 290), tx + 44, mid - 3);
+        ctx.fillText(ccrFit_(ctx, p.code || '-', 276), tx + 60, mid - 3);
         ctx.fillStyle = '#64748b';
         ctx.font = '500 15px ' + FONT;
-        ctx.fillText(ccrFit_(ctx, p.name || '', 290), tx + 44, mid + 20);
+        ctx.fillText(ccrFit_(ctx, p.name || '', 276), tx + 60, mid + 20);
 
         var pct = p.total > 0 ? Math.round((p.closed / p.total) * 100) : 0;
         ctx.fillStyle = '#e5eaf2';
@@ -14275,9 +14386,10 @@ function exportCCDetailCSV_() {
       // ── Bawah: disiplin ITR & perlu perhatian ──
       var half = (CW - 24) / 2;
       card(PAD, yBottom, half, hBottom, 24);
+      var idW = ccrTag_(ctx, PAD + 26, yBottom + 37, 'ITR', '#163d781f', '#163d78', 12);
       ctx.fillStyle = '#0f172a';
       ctx.font = '800 22px ' + FONT;
-      ctx.fillText('ITR per Disiplin', PAD + 26, yBottom + 44);
+      ctx.fillText('ITR per Disiplin', PAD + 26 + idW + 10, yBottom + 45);
       if (!discKeys.length) {
         ctx.fillStyle = '#64748b';
         ctx.font = '500 16px ' + FONT;
@@ -14302,9 +14414,10 @@ function exportCCDetailCSV_() {
 
       var ax = PAD + half + 24;
       card(ax, yBottom, half, hBottom, 24);
+      var ppW = ccrTag_(ctx, ax + 26, yBottom + 37, 'ALERT', '#fee2e2', '#b91c1c', 12);
       ctx.fillStyle = '#0f172a';
       ctx.font = '800 22px ' + FONT;
-      ctx.fillText('Perlu Perhatian', ax + 26, yBottom + 44);
+      ctx.fillText('Perlu Perhatian', ax + 26 + ppW + 10, yBottom + 45);
       if (!attention.length) {
         ctx.fillStyle = '#f0fdf4';
         ccrRound_(ctx, ax + 22, yBottom + 70, half - 44, 92, 16); ctx.fill();
@@ -14319,14 +14432,13 @@ function exportCCDetailCSV_() {
         var ay = yBottom + 70 + i * 66;
         ctx.fillStyle = '#fef2f2';
         ccrRound_(ctx, ax + 22, ay, half - 44, 56, 12); ctx.fill();
-        ctx.fillStyle = '#dc2626';
-        ctx.fillRect(ax + 22, ay + 10, 4, 36);
+        var atW = ccrTag_(ctx, ax + 36, ay + 28, 'KRT', '#fecaca', '#b91c1c', 12);
         ctx.fillStyle = '#7f1d1d';
         ctx.font = '800 17px ' + FONT;
-        ctx.fillText(ccrFit_(ctx, p.code || '-', half - 90), ax + 40, ay + 24);
+        ctx.fillText(ccrFit_(ctx, p.code || '-', half - 110 - atW), ax + 48 + atW, ay + 24);
         ctx.fillStyle = '#991b1b';
         ctx.font = '500 14px ' + FONT;
-        ctx.fillText(ccrNum_(p.open) + ' open · terlama ' + (p.oldestOpenDays || 0) + ' hari', ax + 40, ay + 45);
+        ctx.fillText(ccrNum_(p.open) + ' open · terlama ' + (p.oldestOpenDays || 0) + ' hari', ax + 48 + atW, ay + 45);
       });
 
       // ── Footer ──
@@ -14354,6 +14466,7 @@ function exportCCDetailCSV_() {
         dayName + ', ' + dateStr + ' · ' + timeStr
       ];
       if (filt.length) lines.push('_' + filt.join(' · ') + '_');
+      narrative.forEach(function (p) { lines.push('', p); });
       lines.push('', 'Progres closed: *' + s.progress + '%* (' + ccrNum_(s.closed) + ' dari ' + ccrNum_(s.total) + ' dokumen)');
       lines.push('Open aktif: *' + ccrNum_(s.open) + '* · Proyek kritis: *' + s.critical + '*');
       if (attention.length) {
@@ -14364,6 +14477,31 @@ function exportCCDetailCSV_() {
       ccReportSummaryText_ = lines.join('\n');
       ccReportFileName_ = 'Laporan-QAQC-' + now.toISOString().slice(0, 10) + '.png';
       return cv;
+    }
+
+    /** Muat logo: coba path lokal (PWA), lalu salinan di domain PWA. Tanpa logo jika keduanya gagal. */
+    function loadCCReportLogo_(cb) {
+      var sources = [
+        { src: '/icons/logo.png', cors: false },
+        { src: 'https://qca-edms-pwa.vercel.app/icons/logo.png', cors: true }
+      ];
+      var i = 0, finished = false;
+      var timer = setTimeout(function () { if (!finished) { finished = true; cb(null); } }, 3000);
+      function next() {
+        if (finished) return;
+        if (i >= sources.length) { finished = true; clearTimeout(timer); cb(null); return; }
+        var s = sources[i++];
+        var img = new Image();
+        if (s.cors) img.crossOrigin = 'anonymous';
+        img.onload = function () {
+          if (finished) return;
+          if (!img.naturalWidth) { next(); return; }
+          finished = true; clearTimeout(timer); cb(img);
+        };
+        img.onerror = next;
+        img.src = s.src;
+      }
+      next();
     }
 
     function openCCImageReport_() {
@@ -14399,20 +14537,27 @@ function exportCCDetailCSV_() {
       var prev = document.getElementById('ccReportPreview');
       prev.innerHTML = '<div class="loading-row"><span class="spinner dark"></span>Menyusun laporan...</div>';
       ccReportBlob_ = null;
-      setTimeout(function () {
+      loadCCReportLogo_(function (logo) {
         try {
-          var cv = drawCCReportCanvas_();
+          var cv = drawCCReportCanvas_(logo), dataUrl;
+          try {
+            dataUrl = cv.toDataURL('image/png');
+          } catch (taintErr) {
+            // Logo dari domain lain membuat canvas terkunci: gambar ulang tanpa logo
+            cv = drawCCReportCanvas_(null);
+            dataUrl = cv.toDataURL('image/png');
+          }
           var img = new Image();
           img.alt = 'Pratinjau laporan';
           img.style.cssText = 'width:100%; height:auto; border-radius:10px; box-shadow:0 4px 14px rgba(0,0,0,0.12);';
-          img.src = cv.toDataURL('image/png');
+          img.src = dataUrl;
           prev.innerHTML = '';
           prev.appendChild(img);
           cv.toBlob(function (b) { ccReportBlob_ = b; }, 'image/png');
         } catch (err) {
           prev.innerHTML = '<div class="msg" style="color:#dc2626;">Gagal menyusun laporan: ' + esc(err.message || String(err)) + '</div>';
         }
-      }, 30);
+      });
     }
 
     function closeCCImageReport_() {
