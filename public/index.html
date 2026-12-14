@@ -6016,6 +6016,10 @@ html, body, button, a, input, select, textarea, .sidebar-item, .fab-item, .mobil
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
                         <span>Kirim Rekap Dokumen Open</span>
                       </button>
+                      <button type="button" class="cc-dropdown-item" onclick="openCCImageReport_();closeCCTechMenu_();">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                        <span>Laporan Gambar (WhatsApp)</span>
+                      </button>
                       <button type="button" class="cc-dropdown-item" onclick="switchTab('approvalsettings');setTimeout(function(){var el=document.getElementById('triggerHubSection');if(el)el.scrollIntoView({behavior:'smooth'});},300);closeCCTechMenu_();">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                         <span>Pusat Kontrol Otomasi</span>
@@ -8053,12 +8057,15 @@ var nfiSearchDebounce = nfiSearchDebounce || null;
     //  GLOBAL ESCAPE HTML UTILITY (Digunakan oleh 280+ fungsi render)
     function escapeJs_(s) {
       if (s == null) return '';
+      // SEC-16 (Fase 0): pakai escape heksadesimal agar aman di string JS DAN di atribut HTML (onclick="...")
       return String(s)
         .replace(/\\/g, '\\\\')
-        .replace(/'/g, "\\'")
-        .replace(/"/g, '\\"')
+        .replace(/'/g, '\\x27')
+        .replace(/"/g, '\\x22')
+        .replace(/&/g, '\\x26')
         .replace(/\r?\n/g, '\\n')
-        .replace(/</g, '\\x3c');
+        .replace(/</g, '\\x3c')
+        .replace(/>/g, '\\x3e');
     }
 
     function truncateText_(s, n) {
@@ -8085,6 +8092,13 @@ var nfiSearchDebounce = nfiSearchDebounce || null;
         String(dt.getDate()).padStart(2, '0');
     }
 
+    // SEC-16 (Fase 0): URL untuk atribut href — hanya http(s), mailto, atau path relatif
+    function safeHref_(u) {
+      var s = String(u == null ? '' : u).trim();
+      if (!s) return '#';
+      if (!/^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(s)) return '#';
+      return esc(s);
+    }
     function esc(s) {
       if (s == null) return '';
       return String(s)
@@ -9839,7 +9853,7 @@ function fileLinksHtml(d) {
   if (d.fileUrl) {
     var prefetch = 'onmouseenter="prefetchPreview_(\'' + escapeJs_(d.fileUrl) + '\')"';
     h = '<button type="button" class="btn-small" style="font-weight:600;" ' + prefetch + ' onclick="previewFile_(\'' + escapeJs_(d.fileUrl) + '\',\'' + escapeJs_(d.fileName || d.title || 'Dokumen') + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="12" r="3"/></svg>Preview</button> ' +
-        '<a href="' + esc(d.fileUrl) + '" target="_blank" class="btn-small" title="Buka di tab baru">↗ Buka</a>';
+        '<a href="' + safeHref_(d.fileUrl) + '" target="_blank" class="btn-small" title="Buka di tab baru">↗ Buka</a>';
   }
   if (d.additionalFileUrls && d.additionalFileUrls.length) {
     d.additionalFileUrls.forEach((u, i) => {
@@ -10757,7 +10771,7 @@ function fileLinksHtml(d) {
       let rows = '';
       entries.forEach(function (e) {
         const d = e.reportDate ? new Date(e.reportDate).toLocaleDateString('id-ID') : '-';
-        const p = e.photoUrl ? '<button type="button" class="btn-small" onclick="previewFile_(\'' + escapeJs_(e.photoUrl) + '\',\'Foto Inspeksi ' + escapeJs_(e.locationArea || '') + '\')" title="Preview Foto"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="12" r="3"/></svg></button> <a href="' + esc(e.photoUrl) + '" target="_blank" class="btn-small" title="Buka foto di tab baru"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="13" r="4"/></svg></a>' : '—';
+        const p = e.photoUrl ? '<button type="button" class="btn-small" onclick="previewFile_(\'' + escapeJs_(e.photoUrl) + '\',\'Foto Inspeksi ' + escapeJs_(e.locationArea || '') + '\')" title="Preview Foto"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="12" r="3"/></svg></button> <a href="' + safeHref_(e.photoUrl) + '" target="_blank" class="btn-small" title="Buka foto di tab baru"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="13" r="4"/></svg></a>' : '—';
         const a = e.canManage ? '<button class="btn-small danger" onclick="doDeleteSiteReportEntry(\'' + e.entryId + '\')">Hapus</button>' : '';
         rows += '<tr><td>' + d + '</td><td>' + esc(e.locationArea) + '</td><td>' + esc(truncateText_(e.workDescription, 60)) + '</td><td>' + (e.progress || 0) + '%</td><td>' + siteStatusBadge(e.statusQC) + '</td><td>' + p + '</td><td>' + esc(e.inspectorName) + '</td><td>' + a + '</td></tr>';
       });
@@ -10929,7 +10943,7 @@ function fileLinksHtml(d) {
         if (docUrl) {
           a += '<button type="button" class="btn-preview-action" onclick="previewFile_(\'' + escapeJs_(docUrl) + '\',\'Dokumen NFI ' + escapeJs_(n.noNfi || '') + '\')" title="Buka Pratinjau Dokumen PDF"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Buka PDF</span></button> ';
           a += '<button type="button" class="btn-small" onclick="copyDocLink_(\'' + escapeJs_(docUrl) + '\',\'' + escapeJs_(n.noNfi || 'NFI') + '\')" style="padding:4px 7px; font-size:11px; border:1px solid var(--border); border-radius:6px; background:var(--surface-subtle); color:var(--ink); cursor:pointer; touch-action:manipulation;" title="Salin Tautan Dokumen"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button> ';
-          a += '<a href="' + esc(docUrl) + '" target="_blank" rel="noopener noreferrer" class="btn-small" style="padding:4px 7px; font-size:11px; border:1px solid var(--border); border-radius:6px; color:var(--ink-muted); text-decoration:none; display:inline-flex; align-items:center; touch-action:manipulation;" title="Buka di Google Drive Tab Baru">↗</a> ';
+          a += '<a href="' + safeHref_(docUrl) + '" target="_blank" rel="noopener noreferrer" class="btn-small" style="padding:4px 7px; font-size:11px; border:1px solid var(--border); border-radius:6px; color:var(--ink-muted); text-decoration:none; display:inline-flex; align-items:center; touch-action:manipulation;" title="Buka di Google Drive Tab Baru">↗</a> ';
         }
         if (n.canManage) {
           a += '<button class="btn-small" onclick="editNfiEntry(\'' + n.nfiId + '\')" title="Edit Data"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button> ';
@@ -10983,7 +10997,7 @@ function fileLinksHtml(d) {
       document.getElementById('nfiPicAei').value = n.picAei || '';
       document.getElementById('nfiRemark').value = n.remark || '';
       document.getElementById('nfiAttachment').value = '';
-      document.getElementById('nfiAttachmentHint').innerHTML = n.attachmentUrl ? 'Lampiran: <button type="button" class="btn-small" onclick="previewFile_(\'' + escapeJs_(n.attachmentUrl) + '\',\'Lampiran NFI ' + escapeJs_(n.noNfi || '') + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="12" r="3"/></svg>Preview</button> <a href="' + esc(n.attachmentUrl) + '" target="_blank">buka</a>' : '';
+      document.getElementById('nfiAttachmentHint').innerHTML = n.attachmentUrl ? 'Lampiran: <button type="button" class="btn-small" onclick="previewFile_(\'' + escapeJs_(n.attachmentUrl) + '\',\'Lampiran NFI ' + escapeJs_(n.noNfi || '') + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="12" r="3"/></svg>Preview</button> <a href="' + safeHref_(n.attachmentUrl) + '" target="_blank">buka</a>' : '';
     }
     function submitNfiForm(e) {
       e.preventDefault();
@@ -11338,7 +11352,7 @@ function fileLinksHtml(d) {
       let ab = '';
       if (d.fileUrl) {
         ab += '<button type="button" class="btn btn-primary" onclick="previewFile_(\'' + escapeJs_(d.fileUrl) + '\',\'' + escapeJs_(d.fileName || d.title || 'Dokumen') + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="12" r="3"/></svg>Preview File</button> ';
-        ab += '<a href="' + esc(d.fileUrl) + '" target="_blank" class="btn btn-secondary" style="text-decoration:none;">↗ Buka File</a> ';
+        ab += '<a href="' + safeHref_(d.fileUrl) + '" target="_blank" class="btn btn-secondary" style="text-decoration:none;">↗ Buka File</a> ';
       }
       if (d.additionalFileUrls && d.additionalFileUrls.length) {
         d.additionalFileUrls.forEach((u, i) => {
@@ -11386,7 +11400,7 @@ function fileLinksHtml(d) {
         const a = t.acknowledgedAt ? ' ' + new Date(t.acknowledgedAt).toLocaleDateString('id-ID') : '—';
         const sc = t.status === 'Acknowledged' ? 'badge-approved' : 'badge-pending';
         let acts = '';
-        if (t.coverSheetUrl) acts += '<button type="button" class="btn-small" onclick="previewFile_(\'' + escapeJs_(t.coverSheetUrl) + '\',\'Cover Sheet ' + escapeJs_(t.transmittalNumber || '') + '\')" title="Preview Cover Sheet"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="12" r="3"/></svg></button> <a href="' + esc(t.coverSheetUrl) + '" target="_blank" class="btn-small" title="Buka Cover Sheet di tab baru"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="currentColor" fill-opacity="0.16"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></a> ';
+        if (t.coverSheetUrl) acts += '<button type="button" class="btn-small" onclick="previewFile_(\'' + escapeJs_(t.coverSheetUrl) + '\',\'Cover Sheet ' + escapeJs_(t.transmittalNumber || '') + '\')" title="Preview Cover Sheet"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="12" r="3"/></svg></button> <a href="' + safeHref_(t.coverSheetUrl) + '" target="_blank" class="btn-small" title="Buka Cover Sheet di tab baru"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="currentColor" fill-opacity="0.16"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></a> ';
         acts += '<button class="btn-small" onclick="viewTransmittalDetail(\'' + t.transmittalId + '\')">Detail</button>';
         rows += '<tr><td class="doc-code">' + esc(t.transmittalNumber) + '</td><td>' + d + '</td><td>' + esc(t.projectName) + '</td><td>' + esc(t.recipientCompany) + '</td><td>' + esc(t.purpose) + '</td><td>' + t.documentCount + '</td><td><span class="badge ' + sc + '">' + esc(t.status) + '</span><br><span class="hint" style="margin:0;">' + a + '</span></td><td>' + acts + '</td></tr>';
       });
@@ -11400,7 +11414,7 @@ function fileLinksHtml(d) {
         html += '<div class="table-scroll"><table><thead><tr><th>No.</th><th>Rev</th><th>Jenis</th><th>Judul</th></tr></thead><tbody>';
         res.items.forEach(function (it) { html += '<tr><td class="doc-code">' + esc(it.documentCode) + '</td><td>R' + it.revision + '</td><td>' + esc(it.documentType) + '</td><td>' + esc(it.title) + '</td></tr>'; });
         html += '</tbody></table></div>';
-        if (t.coverSheetUrl) html += '<p style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn btn-secondary" onclick="previewFile_(\'' + escapeJs_(t.coverSheetUrl) + '\',\'Cover Sheet ' + escapeJs_(t.transmittalNumber || '') + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="12" r="3"/></svg>Preview Cover Sheet</button> <a href="' + esc(t.coverSheetUrl) + '" target="_blank" class="btn btn-primary" style="text-decoration:none;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="currentColor" fill-opacity="0.16"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Buka Cover Sheet</a></p>';
+        if (t.coverSheetUrl) html += '<p style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn btn-secondary" onclick="previewFile_(\'' + escapeJs_(t.coverSheetUrl) + '\',\'Cover Sheet ' + escapeJs_(t.transmittalNumber || '') + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="12" r="3"/></svg>Preview Cover Sheet</button> <a href="' + safeHref_(t.coverSheetUrl) + '" target="_blank" class="btn btn-primary" style="text-decoration:none;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="currentColor" fill-opacity="0.16"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Buka Cover Sheet</a></p>';
         document.getElementById('docDetailTitle').textContent = 'Detail Transmittal';
         document.getElementById('docDetailContent').innerHTML = html;
         document.getElementById('docDetailModal').classList.add('show');
@@ -11450,7 +11464,7 @@ function fileLinksHtml(d) {
         let a = '';
         if (d.fileUrl) {
           a += '<button type="button" class="btn-small" onclick="previewFile_(\'' + escapeJs_(d.fileUrl) + '\',\'' + escapeJs_(d.title || d.documentCode || 'Arsip') + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="12" r="3"/></svg>Preview</button> ' +
-               '<a href="' + esc(d.fileUrl) + '" target="_blank" class="btn-small">↗ Buka</a>';
+               '<a href="' + safeHref_(d.fileUrl) + '" target="_blank" class="btn-small">↗ Buka</a>';
         }
         if (initData.canArchive && d.lifecycleStage === 'Archived') a += ' <button class="btn-small positive" onclick="doRestoreFromArchive(\'' + d.docId + '\')">↺</button>';
         a += ' <button class="btn-small" onclick="openDocDetail(\'' + d.docId + '\')">Detail</button>';
@@ -13379,7 +13393,7 @@ function renderCCDetailRows_() {
         '<button type="button" class="btn-action-icon" onclick="copyDocLink_(\'' + escAttr_(cleanLink) + '\', \'' + escAttr_(docLabel) + '\')" title="Salin tautan dokumen ke clipboard">' +
           '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
         '</button>' +
-        '<a href="' + esc(cleanLink) + '" target="_blank" rel="noopener noreferrer" class="btn-action-icon" title="Buka berkas di tab baru Google Drive">↗</a>' +
+        '<a href="' + safeHref_(cleanLink) + '" target="_blank" rel="noopener noreferrer" class="btn-action-icon" title="Buka berkas di tab baru Google Drive">↗</a>' +
       '</div>';
     } else if (isClosed) {
       // Dokumen CLOSED tapi link belum diinput di sheet
@@ -13903,6 +13917,559 @@ function exportCCDetailCSV_() {
         closeCCTechMenu_();
       }
     });
+
+    // ════════════════════════════════════════════════════════════════════════
+    // LAPORAN GAMBAR COMMAND CENTER (UNTUK DIKIRIM LEWAT WHATSAPP)
+    // Digambar di <canvas> dari data yang sudah dimuat (ccCache_), mengikuti
+    // filter disiplin & pencarian yang sedang aktif. Tanpa panggilan server baru.
+    // ════════════════════════════════════════════════════════════════════════
+    var ccReportBlob_ = null;
+    var ccReportFileName_ = '';
+    var ccReportSummaryText_ = '';
+
+    /** Proyek sesuai filter aktif Command Center (aturan sama dengan renderCCProjects_), urut kritis dulu. */
+    function getCCReportProjects_() {
+      var list = (ccCache_ && ccCache_.projects) ? ccCache_.projects : [];
+      var disc = ccDisciplineFilter_ || '';
+      var q = ccProjectSearch_ || '';
+      var out = list.filter(function (p) {
+        if (q) {
+          var hay = ((p.code || '') + ' ' + (p.name || '') + ' ' + (p.pic || p.lead || '')).toLowerCase();
+          if (hay.indexOf(q) === -1) return false;
+        }
+        if (disc) {
+          if (disc === 'MRIR') return (p.mrirCount > 0) || (p.types && p.types.indexOf('MRIR') !== -1);
+          var inDisc = (p.disciplines && p.disciplines.indexOf(disc) !== -1);
+          var inItr = (p.itrByDiscipline && p.itrByDiscipline[disc] > 0);
+          if (!inDisc && !inItr) return false;
+        }
+        return true;
+      });
+      var ho = { red: 0, yellow: 1, green: 2 };
+      out.sort(function (a, b) {
+        var ha = ho[a.health] !== undefined ? ho[a.health] : 3;
+        var hb = ho[b.health] !== undefined ? ho[b.health] : 3;
+        if (ha !== hb) return ha - hb;
+        return (b.oldestOpenDays || 0) - (a.oldestOpenDays || 0);
+      });
+      return out;
+    }
+
+    function summarizeCCReport_(projects) {
+      var s = { total: 0, open: 0, closed: 0, other: 0, nfi: 0, itr: 0, mrir: 0, critical: 0, warning: 0, itrByDisc: {} };
+      projects.forEach(function (p) {
+        s.total += p.total || 0;
+        s.open += p.open || 0;
+        s.closed += p.closed || 0;
+        s.other += (p.canceled || 0) + (p.other || 0);
+        s.nfi += p.totalNFI || 0;
+        s.itr += p.totalITR || 0;
+        s.mrir += p.totalMRIR || 0;
+        if (p.health === 'red') s.critical++;
+        else if (p.health === 'yellow') s.warning++;
+        Object.keys(p.itrByDiscipline || {}).forEach(function (k) {
+          s.itrByDisc[k] = (s.itrByDisc[k] || 0) + (p.itrByDiscipline[k] || 0);
+        });
+      });
+      s.progress = s.total > 0 ? Math.round((s.closed / s.total) * 100) : 0;
+      return s;
+    }
+
+    function ccrRound_(ctx, x, y, w, h, r) {
+      r = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function ccrFit_(ctx, text, maxW) {
+      text = String(text || '');
+      if (ctx.measureText(text).width <= maxW) return text;
+      while (text.length > 1 && ctx.measureText(text + '…').width > maxW) text = text.slice(0, -1);
+      return text + '…';
+    }
+
+    function ccrNum_(n) { return Number(n || 0).toLocaleString('id-ID'); }
+
+    /** Menggambar laporan dan mengembalikan canvas. */
+    function drawCCReportCanvas_() {
+      var projects = getCCReportProjects_();
+      var s = summarizeCCReport_(projects);
+      var FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+      var W = 1080, PAD = 48, CW = W - PAD * 2;
+      var MAX_ROWS = 12;
+      var shown = projects.slice(0, MAX_ROWS);
+      var more = projects.length - shown.length;
+      var discKeys = Object.keys(s.itrByDisc).sort(function (a, b) { return s.itrByDisc[b] - s.itrByDisc[a]; }).slice(0, 6);
+      var attention = projects.filter(function (p) { return p.health === 'red' && p.open > 0; }).slice(0, 5);
+
+      // Tata letak vertikal
+      var yCard = 210, hCard = 230;
+      var yKpi = yCard + hCard + 28, hKpi = 150;
+      var yProj = yKpi + hKpi + 44;
+      var rowH = 74;
+      var hProj = 64 + 46 + Math.max(shown.length, 1) * rowH + (more > 0 ? 50 : 16);
+      var yBottom = yProj + hProj + 28;
+      var hBottom = 72 + Math.max(discKeys.length * 50, attention.length ? attention.length * 66 : 120, 120);
+      var yFooter = yBottom + hBottom + 36;
+      var H = yFooter + 96;
+
+      var scale = 2;
+      var cv = document.createElement('canvas');
+      cv.width = W * scale;
+      cv.height = H * scale;
+      var ctx = cv.getContext('2d');
+      ctx.scale(scale, scale);
+      ctx.textBaseline = 'alphabetic';
+
+      // Latar
+      ctx.fillStyle = '#eef2f8';
+      ctx.fillRect(0, 0, W, H);
+
+      // ── Header ──
+      var hg = ctx.createLinearGradient(0, 0, W, 320);
+      hg.addColorStop(0, '#0b1a3f');
+      hg.addColorStop(0.55, '#13275a');
+      hg.addColorStop(1, '#1f4f99');
+      ctx.fillStyle = hg;
+      ctx.fillRect(0, 0, W, 330);
+      ctx.save();
+      ctx.globalAlpha = 0.08;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(W - 90, 40, 190, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(W - 300, 300, 110, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      // garis aksen emas
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(PAD, 52, 54, 5);
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '700 17px ' + FONT;
+      ctx.fillText('PT ASUKA ENGINEERING INDONESIA', PAD + 68, 60);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 50px ' + FONT;
+      ctx.fillText('Laporan Status QA/QC', PAD, 122);
+      ctx.fillStyle = 'rgba(255,255,255,0.78)';
+      ctx.font = '500 22px ' + FONT;
+      ctx.fillText('Ringkasan Command Center · QC-CMS EDMS', PAD, 158);
+
+      // Kotak tanggal (kanan)
+      var now = new Date();
+      var dayName = now.toLocaleDateString('id-ID', { weekday: 'long' });
+      var dateStr = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+      var timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ccrRound_(ctx, W - PAD - 220, 40, 220, 120, 18); ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.font = '600 17px ' + FONT;
+      ctx.fillText(dayName.toUpperCase(), W - PAD - 110, 74);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 28px ' + FONT;
+      ctx.fillText(dateStr, W - PAD - 110, 112);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '700 18px ' + FONT;
+      ctx.fillText('Pukul ' + timeStr, W - PAD - 110, 142);
+      ctx.textAlign = 'left';
+
+      // Chip filter
+      var filt = [];
+      if (ccDisciplineFilter_) filt.push('Disiplin: ' + ccDisciplineFilter_);
+      if (ccProjectSearch_) filt.push('Cari: "' + ccProjectSearch_ + '"');
+      if (filt.length) {
+        ctx.font = '600 16px ' + FONT;
+        var ft = ccrFit_(ctx, 'Filter · ' + filt.join(' · '), 560);
+        var fw = ctx.measureText(ft).width + 28;
+        ctx.fillStyle = 'rgba(251,191,36,0.18)';
+        ccrRound_(ctx, PAD, 174, fw, 30, 15); ctx.fill();
+        ctx.fillStyle = '#fde68a';
+        ctx.fillText(ft, PAD + 14, 195);
+      }
+
+      function card(x, y, w, h, r) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(15,31,75,0.12)';
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 8;
+        ctx.fillStyle = '#ffffff';
+        ccrRound_(ctx, x, y, w, h, r || 20);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // ── Kartu progres global ──
+      card(PAD, yCard, CW, hCard, 24);
+      var cx = PAD + 130, cy = yCard + hCard / 2, R = 78;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 22;
+      ctx.strokeStyle = '#e5eaf2';
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+      if (s.progress > 0) {
+        var rg = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+        rg.addColorStop(0, '#22c55e');
+        rg.addColorStop(1, '#15803d');
+        ctx.strokeStyle = rg;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (s.progress / 100));
+        ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 40px ' + FONT;
+      ctx.fillText(s.progress + '%', cx, cy + 10);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 14px ' + FONT;
+      ctx.fillText('CLOSED', cx, cy + 34);
+      ctx.textAlign = 'left';
+
+      var sx = PAD + 270;
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 26px ' + FONT;
+      ctx.fillText('Progres Penyelesaian Dokumen', sx, yCard + 56);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 17px ' + FONT;
+      ctx.fillText(ccrNum_(s.total) + ' dokumen · ' + projects.length + ' proyek aktif' + (s.critical ? ' · ' + s.critical + ' kritis' : ''), sx, yCard + 84);
+
+      var stats = [
+        { lbl: 'Closed', val: s.closed, col: '#16a34a', bg: '#f0fdf4' },
+        { lbl: 'Open Aktif', val: s.open, col: '#dc2626', bg: '#fef2f2' },
+        { lbl: 'Canceled / Lain', val: s.other, col: '#64748b', bg: '#f1f5f9' }
+      ];
+      var bw = (CW - (sx - PAD) - 32 - 24) / 3;
+      stats.forEach(function (st, i) {
+        var bx = sx + i * (bw + 12), by = yCard + 108;
+        ctx.fillStyle = st.bg;
+        ccrRound_(ctx, bx, by, bw, 92, 16); ctx.fill();
+        ctx.fillStyle = st.col;
+        ctx.fillRect(bx, by + 18, 4, 56);
+        ctx.font = '800 32px ' + FONT;
+        ctx.fillText(ccrNum_(st.val), bx + 20, by + 50);
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 15px ' + FONT;
+        ctx.fillText(st.lbl, bx + 20, by + 76);
+      });
+
+      // ── KPI ──
+      var kpis = [
+        { lbl: 'NFI Unik', val: s.nfi, col: '#2563eb' },
+        { lbl: 'ITR Terverifikasi', val: s.itr, col: '#163d78' },
+        { lbl: 'MRIR Material', val: s.mrir, col: '#d97706' },
+        { lbl: 'Proyek Kritis', val: s.critical, col: s.critical ? '#dc2626' : '#16a34a' }
+      ];
+      var kw = (CW - 3 * 20) / 4;
+      kpis.forEach(function (k, i) {
+        var kx = PAD + i * (kw + 20);
+        card(kx, yKpi, kw, hKpi, 20);
+        ctx.save();
+        ccrRound_(ctx, kx, yKpi, kw, hKpi, 20); ctx.clip();
+        ctx.fillStyle = k.col;
+        ctx.fillRect(kx, yKpi, kw, 6);
+        ctx.restore();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 15px ' + FONT;
+        ctx.fillText(k.lbl.toUpperCase(), kx + 22, yKpi + 46);
+        ctx.fillStyle = k.col;
+        ctx.font = '800 46px ' + FONT;
+        ctx.fillText(ccrNum_(k.val), kx + 22, yKpi + 108);
+      });
+
+      // ── Tabel status per proyek ──
+      card(PAD, yProj, CW, hProj, 24);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 26px ' + FONT;
+      ctx.fillText('Status per Proyek', PAD + 28, yProj + 46);
+      // legenda
+      var leg = [['#dc2626', 'Kritis'], ['#f59e0b', 'Waspada'], ['#16a34a', 'Aman']];
+      ctx.font = '600 15px ' + FONT;
+      var lx = W - PAD - 28;
+      for (var li = leg.length - 1; li >= 0; li--) {
+        var lw = ctx.measureText(leg[li][1]).width;
+        lx -= lw;
+        ctx.fillStyle = '#475569';
+        ctx.fillText(leg[li][1], lx, yProj + 44);
+        lx -= 20;
+        ctx.fillStyle = leg[li][0];
+        ctx.beginPath(); ctx.arc(lx + 7, yProj + 39, 7, 0, Math.PI * 2); ctx.fill();
+        lx -= 22;
+      }
+
+      var tx = PAD + 28, tw = CW - 56;
+      // Kolom: nama s.d. tx+334 | bar 200 + persen + closed/total s.d. ~tx+700 | pill open | aging rata kanan
+      var colBar = tx + 350, barW = 200, colPct = colBar + barW + 14, colOpen = tx + tw - 210, colAge = tx + tw;
+      var yh = yProj + 64;
+      ctx.fillStyle = '#f1f5f9';
+      ccrRound_(ctx, tx, yh, tw, 40, 10); ctx.fill();
+      ctx.fillStyle = '#64748b';
+      ctx.font = '700 13px ' + FONT;
+      ctx.fillText('PROYEK', tx + 44, yh + 26);
+      ctx.fillText('PROGRES CLOSED', colBar, yh + 26);
+      ctx.fillText('OPEN', colOpen, yh + 26);
+      ctx.textAlign = 'right';
+      ctx.fillText('AGING TERLAMA', colAge - 12, yh + 26);
+      ctx.textAlign = 'left';
+
+      var healthCol = { red: '#dc2626', yellow: '#f59e0b', green: '#16a34a' };
+      if (!shown.length) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 18px ' + FONT;
+        ctx.fillText('Tidak ada proyek yang sesuai filter.', tx + 16, yh + 40 + 46);
+      }
+      shown.forEach(function (p, i) {
+        var ry = yh + 46 + i * rowH;
+        if (i % 2 === 1) {
+          ctx.fillStyle = '#f8fafc';
+          ccrRound_(ctx, tx, ry, tw, rowH - 6, 10); ctx.fill();
+        }
+        var mid = ry + (rowH - 6) / 2;
+        ctx.fillStyle = healthCol[p.health] || '#94a3b8';
+        ctx.beginPath(); ctx.arc(tx + 20, mid, 8, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 20px ' + FONT;
+        ctx.fillText(ccrFit_(ctx, p.code || '-', 290), tx + 44, mid - 3);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 15px ' + FONT;
+        ctx.fillText(ccrFit_(ctx, p.name || '', 290), tx + 44, mid + 20);
+
+        var pct = p.total > 0 ? Math.round((p.closed / p.total) * 100) : 0;
+        ctx.fillStyle = '#e5eaf2';
+        ccrRound_(ctx, colBar, mid - 8, barW, 16, 8); ctx.fill();
+        if (pct > 0) {
+          ctx.fillStyle = pct >= 80 ? '#16a34a' : (pct >= 50 ? '#2563eb' : '#f59e0b');
+          ccrRound_(ctx, colBar, mid - 8, Math.max(16, barW * pct / 100), 16, 8); ctx.fill();
+        }
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 18px ' + FONT;
+        ctx.fillText(pct + '%', colPct, mid + 6);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '500 13px ' + FONT;
+        ctx.fillText(ccrNum_(p.closed) + '/' + ccrNum_(p.total), colPct + 50, mid + 6);
+
+        var open = p.open || 0;
+        ctx.font = '800 16px ' + FONT;
+        var ot = ccrNum_(open) + ' open';
+        var ow = ctx.measureText(ot).width + 24;
+        ctx.fillStyle = open > 0 ? '#fee2e2' : '#dcfce7';
+        ccrRound_(ctx, colOpen, mid - 16, ow, 32, 16); ctx.fill();
+        ctx.fillStyle = open > 0 ? '#b91c1c' : '#15803d';
+        ctx.fillText(ot, colOpen + 12, mid + 6);
+
+        var age = (open > 0) ? (p.oldestOpenDays || 0) : 0;
+        ctx.textAlign = 'right';
+        ctx.fillStyle = age > 30 ? '#dc2626' : (age > 14 ? '#d97706' : '#64748b');
+        ctx.font = '800 20px ' + FONT;
+        ctx.fillText(open > 0 ? age + ' hari' : '—', colAge - 12, mid + 7);
+        ctx.textAlign = 'left';
+      });
+      if (more > 0) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'italic 500 16px ' + FONT;
+        ctx.fillText('+ ' + more + ' proyek lainnya. Lihat detail lengkap di aplikasi QC-CMS EDMS.', tx + 16, yh + 46 + shown.length * rowH + 28);
+      }
+
+      // ── Bawah: disiplin ITR & perlu perhatian ──
+      var half = (CW - 24) / 2;
+      card(PAD, yBottom, half, hBottom, 24);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 22px ' + FONT;
+      ctx.fillText('ITR per Disiplin', PAD + 26, yBottom + 44);
+      if (!discKeys.length) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 16px ' + FONT;
+        ctx.fillText('Belum ada data ITR.', PAD + 26, yBottom + 90);
+      }
+      var maxD = discKeys.length ? s.itrByDisc[discKeys[0]] : 1;
+      var palette = ['#163d78', '#2563eb', '#0891b2', '#7c3aed', '#d97706', '#64748b'];
+      discKeys.forEach(function (k, i) {
+        var dy = yBottom + 78 + i * 50;
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 15px ' + FONT;
+        ctx.fillText(ccrFit_(ctx, k.replace(/^ITR\s+/i, ''), 130), PAD + 26, dy + 16);
+        var bx = PAD + 166, bMax = half - 166 - 90;
+        ctx.fillStyle = '#eef2f8';
+        ccrRound_(ctx, bx, dy + 2, bMax, 18, 9); ctx.fill();
+        ctx.fillStyle = palette[i % palette.length];
+        ccrRound_(ctx, bx, dy + 2, Math.max(18, bMax * (s.itrByDisc[k] / (maxD || 1))), 18, 9); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 16px ' + FONT;
+        ctx.fillText(ccrNum_(s.itrByDisc[k]), bx + bMax + 12, dy + 17);
+      });
+
+      var ax = PAD + half + 24;
+      card(ax, yBottom, half, hBottom, 24);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 22px ' + FONT;
+      ctx.fillText('Perlu Perhatian', ax + 26, yBottom + 44);
+      if (!attention.length) {
+        ctx.fillStyle = '#f0fdf4';
+        ccrRound_(ctx, ax + 22, yBottom + 70, half - 44, 92, 16); ctx.fill();
+        ctx.fillStyle = '#15803d';
+        ctx.font = '800 19px ' + FONT;
+        ctx.fillText('Tidak ada proyek kritis', ax + 44, yBottom + 108);
+        ctx.fillStyle = '#166534';
+        ctx.font = '500 15px ' + FONT;
+        ctx.fillText('Semua proyek dalam batas aman.', ax + 44, yBottom + 136);
+      }
+      attention.forEach(function (p, i) {
+        var ay = yBottom + 70 + i * 66;
+        ctx.fillStyle = '#fef2f2';
+        ccrRound_(ctx, ax + 22, ay, half - 44, 56, 12); ctx.fill();
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(ax + 22, ay + 10, 4, 36);
+        ctx.fillStyle = '#7f1d1d';
+        ctx.font = '800 17px ' + FONT;
+        ctx.fillText(ccrFit_(ctx, p.code || '-', half - 90), ax + 40, ay + 24);
+        ctx.fillStyle = '#991b1b';
+        ctx.font = '500 14px ' + FONT;
+        ctx.fillText(ccrNum_(p.open) + ' open · terlama ' + (p.oldestOpenDays || 0) + ' hari', ax + 40, ay + 45);
+      });
+
+      // ── Footer ──
+      ctx.fillStyle = '#13275a';
+      ctx.fillRect(0, yFooter, W, H - yFooter);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(0, yFooter, W, 4);
+      var who = (currentUser && currentUser.fullName) ? currentUser.fullName : 'QC-CMS EDMS';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 17px ' + FONT;
+      ctx.fillText(ccrFit_(ctx, 'Disusun oleh ' + who, 560), PAD, yFooter + 44);
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.font = '500 14px ' + FONT;
+      ctx.fillText('Dibuat otomatis dari QC-CMS EDMS · PT Asuka Engineering Indonesia', PAD, yFooter + 70);
+      var lu = (ccCache_ && ccCache_.lastUpdate) ? new Date(ccCache_.lastUpdate) : null;
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = '600 14px ' + FONT;
+      ctx.fillText('Data per ' + ((lu && !isNaN(lu.getTime())) ? lu.toLocaleString('id-ID') : now.toLocaleString('id-ID')), W - PAD, yFooter + 57);
+      ctx.textAlign = 'left';
+
+      // Teks pendamping untuk WhatsApp
+      var lines = [
+        '*Laporan Status QA/QC*',
+        dayName + ', ' + dateStr + ' · ' + timeStr
+      ];
+      if (filt.length) lines.push('_' + filt.join(' · ') + '_');
+      lines.push('', 'Progres closed: *' + s.progress + '%* (' + ccrNum_(s.closed) + ' dari ' + ccrNum_(s.total) + ' dokumen)');
+      lines.push('Open aktif: *' + ccrNum_(s.open) + '* · Proyek kritis: *' + s.critical + '*');
+      if (attention.length) {
+        lines.push('', 'Perlu perhatian:');
+        attention.forEach(function (p) { lines.push('• ' + p.code + ': ' + p.open + ' open, terlama ' + (p.oldestOpenDays || 0) + ' hari'); });
+      }
+      lines.push('', '_Dikirim dari QC-CMS EDMS_');
+      ccReportSummaryText_ = lines.join('\n');
+      ccReportFileName_ = 'Laporan-QAQC-' + now.toISOString().slice(0, 10) + '.png';
+      return cv;
+    }
+
+    function openCCImageReport_() {
+      if (!ccCache_ || !ccCache_.projects) {
+        showToast('Data Command Center belum dimuat. Tunggu sebentar atau klik Refresh Data.', 'error');
+        return;
+      }
+      var modal = document.getElementById('ccReportModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'ccReportModal';
+        modal.style.cssText = 'position:fixed; inset:0; z-index:10050; background:rgba(15,23,42,0.6); display:flex; align-items:center; justify-content:center; padding:16px;';
+        modal.innerHTML =
+          '<div style="background:var(--surface-card, #fff); color:var(--ink, #0f172a); border-radius:16px; width:100%; max-width:560px; max-height:94vh; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.3); overflow:hidden;">' +
+            '<div style="display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--border, #e2e8f0);">' +
+              '<div><div style="font-weight:800; font-size:15px;">Laporan Gambar</div><div style="font-size:12px; color:var(--ink-muted, #64748b);">Mengikuti filter Command Center yang sedang aktif</div></div>' +
+              '<button type="button" onclick="closeCCImageReport_()" aria-label="Tutup" style="background:none; border:none; font-size:22px; line-height:1; cursor:pointer; color:var(--ink-muted, #64748b);">&times;</button>' +
+            '</div>' +
+            '<div id="ccReportPreview" style="flex:1; overflow:auto; padding:14px; background:var(--surface-subtle, #f1f5f9); text-align:center;"></div>' +
+            '<div style="display:flex; flex-wrap:wrap; gap:8px; padding:14px 18px; border-top:1px solid var(--border, #e2e8f0);">' +
+              '<button type="button" class="btn btn-primary" onclick="shareCCImageReport_()" style="flex:1 1 100%; display:inline-flex; align-items:center; justify-content:center; gap:8px; background:#16a34a; border-color:#16a34a;">' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>' +
+                '<span>Kirim ke WhatsApp</span></button>' +
+              '<button type="button" class="btn btn-secondary" onclick="downloadCCImageReport_()" style="flex:1;">Unduh Gambar</button>' +
+              '<button type="button" class="btn btn-secondary" id="ccReportCopyBtn" onclick="copyCCImageReport_()" style="flex:1;">Salin Gambar</button>' +
+              '<button type="button" class="btn btn-secondary" onclick="openCCImageReport_()" style="flex:1;">Buat Ulang</button>' +
+            '</div>' +
+          '</div>';
+        modal.addEventListener('click', function (e) { if (e.target === modal) closeCCImageReport_(); });
+        document.body.appendChild(modal);
+      }
+      modal.style.display = 'flex';
+      var prev = document.getElementById('ccReportPreview');
+      prev.innerHTML = '<div class="loading-row"><span class="spinner dark"></span>Menyusun laporan...</div>';
+      ccReportBlob_ = null;
+      setTimeout(function () {
+        try {
+          var cv = drawCCReportCanvas_();
+          var img = new Image();
+          img.alt = 'Pratinjau laporan';
+          img.style.cssText = 'width:100%; height:auto; border-radius:10px; box-shadow:0 4px 14px rgba(0,0,0,0.12);';
+          img.src = cv.toDataURL('image/png');
+          prev.innerHTML = '';
+          prev.appendChild(img);
+          cv.toBlob(function (b) { ccReportBlob_ = b; }, 'image/png');
+        } catch (err) {
+          prev.innerHTML = '<div class="msg" style="color:#dc2626;">Gagal menyusun laporan: ' + esc(err.message || String(err)) + '</div>';
+        }
+      }, 30);
+    }
+
+    function closeCCImageReport_() {
+      var m = document.getElementById('ccReportModal');
+      if (m) m.style.display = 'none';
+    }
+
+    function ccReportReady_() {
+      if (!ccReportBlob_) { showToast('Laporan masih disiapkan, coba lagi sebentar.', 'error'); return false; }
+      return true;
+    }
+
+    function downloadCCImageReport_() {
+      if (!ccReportReady_()) return;
+      var url = URL.createObjectURL(ccReportBlob_);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = ccReportFileName_;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    }
+
+    /** HP: menu bagikan (pilih WhatsApp) dengan gambar terlampir. Komputer: unduh gambar lalu buka WhatsApp dengan teks ringkasan. */
+    function shareCCImageReport_() {
+      if (!ccReportReady_()) return;
+      var file = null;
+      try { file = new File([ccReportBlob_], ccReportFileName_, { type: 'image/png' }); } catch (e) { file = null; }
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: 'Laporan Status QA/QC', text: ccReportSummaryText_ })
+          .catch(function (err) {
+            if (err && err.name === 'AbortError') return;
+            fallbackShareCCReport_();
+          });
+        return;
+      }
+      fallbackShareCCReport_();
+    }
+
+    function fallbackShareCCReport_() {
+      downloadCCImageReport_();
+      showToast('Gambar sudah diunduh. Lampirkan gambar tersebut di chat WhatsApp yang terbuka.', 'success');
+      window.open('https://wa.me/?text=' + encodeURIComponent(ccReportSummaryText_), '_blank');
+    }
+
+    /** Salin ke clipboard untuk ditempel (Ctrl+V) di WhatsApp Web/Desktop. */
+    function copyCCImageReport_() {
+      if (!ccReportReady_()) return;
+      if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+        showToast('Browser ini tidak mendukung salin gambar. Gunakan "Unduh Gambar".', 'error');
+        return;
+      }
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': ccReportBlob_ })])
+        .then(function () { showToast('Gambar disalin. Tempel (Ctrl+V) di chat WhatsApp.', 'success'); })
+        .catch(function () { showToast('Gagal menyalin gambar di browser ini. Gunakan "Unduh Gambar".', 'error'); });
+    }
 
     function renderCCStats_(t) {
       var wrap = document.getElementById('ccStatsWrap');
@@ -15748,6 +16315,13 @@ function _execAIAction_(actionStr) {
   if (!parsed) { console.error('Format action tidak dikenali:', actionStr); return; }
   var fnName = parsed.fnName;
   var args = parsed.args;
+  // SEC-15 (Fase 0): hanya fungsi navigasi read-only yang boleh dipicu dari jawaban AI
+  var AI_ACTION_ALLOWLIST = ['switchTab', 'drillDownAging', 'focusOnProject'];
+  if (AI_ACTION_ALLOWLIST.indexOf(fnName) === -1) {
+    console.warn('Aksi AI diblokir (tidak ada di allowlist):', fnName);
+    if (typeof showToast === 'function') showToast('Aksi ini tidak diizinkan dari asisten AI', 'error');
+    return;
+  }
   if (typeof window[fnName] !== 'function') {
     console.error('Fungsi tidak ditemukan:', fnName);
     if (typeof showToast === 'function') showToast('Fungsi ' + fnName + ' tidak tersedia', 'error');
@@ -16567,8 +17141,8 @@ window.addEventListener('offline', updateFooterStatus);
                 '<b style="color:#fff;">Pratinjau langsung tidak tersedia untuk format file ini.</b><br>' +
                 '<span style="font-size:12px;opacity:0.8;">Silakan buka langsung di Google Drive atau unduh berkas.</span><br><br>' +
                 '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">' +
-                  (viewUrl ? '<a href="' + escSafe_(viewUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-small">↗ Buka di Google Drive</a>' : '') +
-                  (downloadUrl ? '<a href="' + escSafe_(downloadUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-small">⬇ Unduh File</a>' : '') +
+                  (viewUrl ? '<a href="' + (typeof safeHref_ === 'function' ? safeHref_(viewUrl) : escSafe_(viewUrl)) + '" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-small">↗ Buka di Google Drive</a>' : '') +
+                  (downloadUrl ? '<a href="' + (typeof safeHref_ === 'function' ? safeHref_(downloadUrl) : escSafe_(downloadUrl)) + '" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-small">⬇ Unduh File</a>' : '') +
                 '</div>' +
               '</div>' +
             '</div>';
@@ -17983,37 +18557,7 @@ window.addEventListener('offline', updateFooterStatus);
  */
 
 // Data inisial register NCR (Maksimal s/d baris ke-28, baris kosong 29-50 dieliminasi)
-var INITIAL_NCR_DATA = [
-  ["No","NCR No","NCR Project","Discipline","Project","Area","Description","Issued Date","Responsible Person","Due Date","Closed Date","Status","Days Remaining","Remarks","Register AEI NCR","Row Index","Doc Link"],
-  ["1","NCR-QCA-AEI-0001","NCR-2505-AEI-CVL-0001","Civil/Architecture","PLTU Barru","","Not Performed Job Mix Design & Job Mix Formula as per ITP","31 Jul 2025","Ahmad Nur Fatony","7 Agu 2025","28 Agu 2025","CLOSED","0","NCR-2505-AEI-QCA-0001","NCR-2505-XXXX-AEI-CVL-0001",42,""],
-  ["2","NCR-QCA-AEI-0002","NCR-2512-AEI-CVL-0001\nAEI-QC-0154-NCR-0001","Civil/Architecture","Indo Copper Project","Copper Rrefining \nPlant Phase 1","Not Performed Suboptimal concrete pouring methods, such as the uneven use of vibrators, result in non-homogeneous concrete in the final outcome, as per ITP.","25 Feb 2026","Muh Mundhir Mamduh","4 Mar 2026","26 Feb 2026","CLOSED","0","AEI-QC-0154-NCR-0001","NCR-2512-0154-AEI-CVL-0002",43,""],
-  ["3","NCR-QCA-AEI-0003","AEI-QC-0154-NCR-0002","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS)","There are no bolt holes available on the rafter steel structure part number 260090101020015, so it can't be assembled as per erection drawing.","24 Apr 2026","Muh Mundhir Mamduh","30 Apr 2026","25 Apr 2026","CLOSED","0","AEI-QC-0154-NCR-0002","NCR-2512-0154-AEI-CVL-0003",44,""],
-  ["4","NCR-QCA-AEI-0004","AEI-QC-0154-NCR-0003","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","Steel Structure ATAD Part Number 01020042 has no holes that connect to plate 01270043 at Line 4 Grid A-D","25 Apr 2026","Muh Mundhir Mamduh","2 Mei 2026","28 Mei 2026","CLOSED","0","AEI-QC-0154-NCR-0003","NCR-2512-0154-AEI-CVL-0004",45,""],
-  ["5","NCR-QCA-AEI-0005","AEI-QC-0154-NCR-0004","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","Steel Structure ATAD Part Number 010100332 has no holes that connect to plate 01270051 at Line 4 Grid A","7 Mei 2026","Muh Mundhir Mamduh","14 Mei 2026","14 Mei 2026","CLOSED","0","AEI-QC-0154-NCR-0004","NCR-2512-0154-AEI-CVL-0005",46,""],
-  ["6","NCR-QCA-AEI-0006","AEI-QC-0154-NCR-0005","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","Steel Structure ATAD Part Number 01060011 Excess Length 300mm,\nQty 2 Pcs, At Line 1 Grid I-J & Line 8 Grid I-J","9 Mei 2026","Muh Mundhir Mamduh","16 Mei 2026","11 Mei 2026","CLOSED","0","AEI-QC-0154-NCR-0005","NCR-2512-0154-AEI-CVL-0006",47,""],
-  ["7","NCR-QCA-AEI-0007","AEI-QC-0154-NCR-0006","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","Steel Structure ATAD Part Number 01050025 Deficiency Length 198mm,\nQty 4 Pcs, At Line 1 Grid G-H, Line 8 Grid G-H","10 Mei 2026","Muh Mundhir Mamduh","17 Mei 2026","12 Mei 2026","CLOSED","0","AEI-QC-0154-NCR-0006","NCR-2512-0154-AEI-CVL-0007",48,""],
-  ["8","NCR-QCA-AEI-0008","AEI-QC-0154-NCR-0007","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","Steel Structure ATAD Part Number 01010054 has no holes that connect to canopy 01130014 at Line 1 Grid J.","12 Mei 2026","Muh Mundhir Mamduh","18 Mei 2026","12 Mei 2026","CLOSED","0","AEI-QC-0154-NCR-0007","NCR-2512-0154-AEI-CVL-0008",49,""],
-  ["9","NCR-QCA-AEI-0009","AEI-QC-0154-NCR-0008","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","Steel Structure ATAD Part Number 01010051 holes not match to support Purlin 01270030 at Line 2 Grid G.","13 Mei 2026","Muh Mundhir Mamduh","20 Mei 2026","21 Mei 2026","CLOSED","0","AEI-QC-0154-NCR-0008","NCR-2512-0154-AEI-CVL-0009",50,""],
-  ["10","NCR-QCA-AEI-0010","AEI-QC-0154-NCR-0009","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","Steel Structure ATAD Part Number 01120003 has no holes that connect to Support Purlin 01270044 at Line 2 Grid H-I.","14 Mei 2026","Muh Mundhir Mamduh","21 Mei 2026","16 Mei 2026","CLOSED","0","AEI-QC-0154-NCR-0009","NCR-2512-0154-AEI-CVL-0010",51,""],
-  ["11","NCR-QCA-AEI-0011","AEI-QC-0154-NCR-0010","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","Steel Structure ATAD Part Number 01120002 has no holes that connect to Support Purlin 01270044 at Line 2 Grid H-I.","15 Mei 2026","Muh Mundhir Mamduh","21 Mei 2026","16 Mei 2026","CLOSED","0","AEI-QC-0154-NCR-0010","NCR-2512-0154-AEI-CVL-0011",52,""],
-  ["12","NCR-QCA-AEI-0012","AEI-QC-0154-NCR-0011","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","Steel structure (column) ATAD part number 01010020 (column J7) has no bolt holes to connect tie beam between column J7 and J8.","28 Mei 2026","Shaido Yayan Toro","4 Jun 2026","9 Jun 2026","CLOSED","0","AEI-QC-0154-NCR-0011","NCR-2512-0154-AEI-CVL-0012",53,""],
-  ["13","NCR-QCA-AEI-0013","AEI-QC-0154-NCR-0012","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","Steel structure (rafter) ATAD part number 01020019 bolt holes position to connect tie beam between rafter J7 and J8 is not correct","4 Jun 2026","Shaido Yayan Toro","11 Jun 2026","9 Jun 2026","CLOSED","0","AEI-QC-0154-NCR-0012","NCR-2512-0154-AEI-CVL-0013",54,""],
-  ["14","NCR-QCA-AEI-0014","AEI-QC-0154-NCR-0013","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","Steel structure ATAD part number monitor frame (01120003) angle of bolt holes to connect between frame monitor and plate support for purlin (01270044) is not correct.","4 Jun 2026","Shaido Yayan Toro","11 Jun 2026","11 Jun 2026","CLOSED","0","AEI-QC-0154-NCR-0013","NCR-2512-0154-AEI-CVL-0014",55,""],
-  ["15","NCR-QCA-AEI-0015","AEI-QC-0154-NCR-0014","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","Steel structure end plate monitor frame ATAD part number (01120007) has no bolt holes to connect to other monitor frame (01120008)","4 Jun 2026","Shaido Yayan Toro","11 Jun 2026","11 Jun 2026","CLOSED","0","AEI-QC-0154-NCR-0014","NCR-2512-0154-AEI-CVL-0015",56,""],
-  ["16","NCR-QCA-AEI-0016","AEI-QC-0154-NCR-0015","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","Steel structure rafter 7D, ATAD part number (01020014) has no holes to bolt purlin main roof (01430076) to rafter.","6 Jun 2026","Shaido Yayan Toro","14 Jun 2026","12 Jun 2026","CLOSED","0","AEI-QC-0154-NCR-0015","NCR-2512-0154-AEI-CVL-0016",57,""],
-  ["17","NCR-QCA-AEI-0017","AEI-QC-0154-NCR-0016","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","The angle degree of steel structure, rafter 8 G & 8 J, ATAD part number (01020008) and (01020009) didn't same with fabrication drawing and so the length of rafter's span is insufficient to connect the 8 G and 8 J column.","6 Jun 2026","Muh Mundhir Mamduh","14 Jun 2026","12 Jun 2026","CLOSED","0","AEI-QC-0154-NCR-0016","NCR-2512-0154-AEI-CVL-0017",58,""],
-  ["18","NCR-QCA-AEI-0018","AEI-QC-0154-NCR-0017","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","Miss on base plate orientation at ATAD part number (01020045) for install gusset plate to connect tie beam on GL 4 and 5, found the position of hole is reversed.","7 Jun 2026","Muh Mundhir Mamduh","14 Jun 2026","8 Jun 2026","CLOSED","0","AEI-QC-0154-NCR-0017","NCR-2512-0154-AEI-CVL-0018",59,""],
-  ["19","NCR-QCA-AEI-0019","AEI-QC-0154-NCR-0018","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","Steel Structure ATAD Part Number 01020045 has no holes that connect to Plat 01270047 at Line 4 Grid D-G","8 Jun 2026","Muh Mundhir Mamduh","15 Jun 2026","9 Jun 2026","CLOSED","0","AEI-QC-0154-NCR-0018","NCR-2512-0154-AEI-CVL-0019",60,""],
-  ["20","NCR-QCA-AEI-0020","AEI-QC-0154-NCR-0019","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","Steel Structure ATAD Part Number 01020048 has no holes that connect to Plat 01270043 at Line 4 Grid G-J","8 Jun 2026","Muh Mundhir Mamduh","15 Jun 2026","9 Jun 2026","CLOSED","0","AEI-QC-0154-NCR-0019","NCR-2512-0154-AEI-CVL-0020",61,""],
-  ["21","NCR-QCA-AEI-0021","AEI-QC-0154-NCR-0020","Mechanical/Piping","Indo Copper Project","Copper Rrefining \nPlant Phase 1  (SS - Factory Area)","Steel Structure ATAD Part Number 01020015 has no holes that connect to Plat 01270047 at Line 7 Grid D-G","9 Jun 2026","Muh Mundhir Mamduh","16 Jun 2026","10 Jun 2026","CLOSED","0","AEI-QC-0154-NCR-0020","NCR-2512-0154-AEI-CVL-0021",62,""],
-  ["22","NCR-QCA-AEI-0022","NCR-2512-0132-AEI-0022","Mechanical/Piping","Coats Rejo","","","1 Jul 2026","Abiyyuda Putra","8 Jul 2026","31 Jul 2026","CLOSED","0","NCR-2512-0132-AEI-0022","NCR-2606-xxxx-AEI-xxx-0022",63,""],
-  ["23","NCR-QCA-AEI-0023","NCR-2512-0132-AEI-0023","Mechanical/Piping","Coats Rejo","","","1 Jul 2026","Abiyyuda Putra","8 Jul 2026","31 Jul 2026","CLOSED","0","NCR-2512-0132-AEI-0023","",64,""],
-  ["24","NCR-QCA-AEI-0024","NCR-2605-0093-AEI-0024","Fabrication/Logistic","PT Cirebon Energy Prasarana","Workshop KIG","Linear indication on web of all WF 588 members : \n- Linear indications found on the web of all WF 588 members after \n  sandblasting, and more clearly visible after primer coating.\n- Indications were NOT detectable at receiving inspection due to the \n  surface was still covered by mill scale / manufacture coating.","28 Sep 2026","David Setyo P","5 Okt 2026","31 Okt 2026","CLOSED","0","NCR-2605-0093-AEI-0024","",65,""],
-  ["25","NCR-QCA-AEI-0025","AEI-FBK-2512-0156-0001","Mechanical/Piping","PT Petro Jordan Abadi","Workshop KIG","Cross Weld Joint Shell & Cone Bottom","8 Okt 2026","Muh Mundhir Mamduh","15 Okt 2026","9 Nov 2026","CLOSED","0","AEI-FBK-NCR-2512-0156-001","",66,""],
-  ["26","NCR-QCA-AEI-0026","NCR-2609-0128-AEI-0001","Civil/Architecture","Coats Rejo","","Pengecoran Pilecap & Kolom Powerhouse Tanpa Slump Test","27 Okt 2026","Ahmad Nur Fatony","10 Nov 2026","","OVERDUE","-6","","",67,""],
-  ["27","NCR-QCA-AEI-0027","NCR-122065-AEI-0001","Fabrication/Logistic","PT Petro Jordan Abadi","Workshop KIG","the following non-conformances were found during site inspection at PJA (laydown & fabrication area) : QC Plan to be use for the works","11 Nov 2026","Andi Reza D","25 Nov 2026","","OPEN","9","","",68,""],
-  ["28","NCR-QCA-AEI-0028","AEI-2609-0128-AEI-0002","Civil/Architecture","Coats Rejo","Powerhouse","Verifikasi deviasi penulangan dan kelengkapan dokumen pendukung teknis.","12 Nov 2026","Ahmad Nur Fatony","26 Nov 2026","","OPEN","10","Dokumen dalam verifikasi","",69,""]
-];
+var INITIAL_NCR_DATA = []; // SEC-19 (Fase 0): data NCR riil dihapus dari bundle publik
 
 window.allNcrData = INITIAL_NCR_DATA;
 window.selectedNcrRecord = null;
