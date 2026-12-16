@@ -12933,10 +12933,16 @@ function renderCCProjects_(projects) {
               (p.oldestOpenDays > 0 && p.open > 0
                 ? '<span style="font-size:10.5px; font-weight:700; color:' + (p.oldestOpenDays > 30 ? 'var(--rejected-text, #dc2626)' : 'var(--pending-text, #d97706)') + '; display:inline-flex; align-items:center; gap:3px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' + p.oldestOpenDays + ' hari</span>'
                 : '<span style="font-size:10.5px; font-weight:600; color:var(--ink-faint); display:inline-flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>On Schedule</span>') +
+              '<div style="display:inline-flex; align-items:center; gap:2px;">' +
+              '<button type="button" onclick="event.stopPropagation();openCCImageReport_(\'' + esc(p.code) + '\')" title="Laporan WhatsApp untuk proyek ini" style="background:none; border:none; color:var(--accent-dark, #2563eb); font-size:11px; font-weight:700; cursor:pointer; padding:2px 4px; display:inline-flex; align-items:center; gap:3px;">' +
+                '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>' +
+                '<span>Laporan</span>' +
+              '</button>' +
               '<button type="button" onclick="event.stopPropagation();toggleCCDetail_(\'' + detailId + '\', this)" style="background:none; border:none; color:var(--accent-dark, #2563eb); font-size:11px; font-weight:700; cursor:pointer; padding:2px 4px; display:inline-flex; align-items:center; gap:3px;">' +
                 '<span>Rincian</span>' +
                 '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>' +
               '</button>' +
+              '</div>' +
             '</div>' +
             '<div class="cc-detail-section" id="' + detailId + '">' +
               '<div class="cc-section-label"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" fill="currentColor" fill-opacity="0.16"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="m9 14 2 2 4-4"/></svg>ITR per Disiplin & MRIR</div>' +
@@ -13923,13 +13929,21 @@ function exportCCDetailCSV_() {
     // Digambar di <canvas> dari data yang sudah dimuat (ccCache_), mengikuti
     // filter disiplin & pencarian yang sedang aktif. Tanpa panggilan server baru.
     // ════════════════════════════════════════════════════════════════════════
-    var ccReportBlob_ = null;
-    var ccReportFileName_ = '';
-    var ccReportSummaryText_ = '';
+    var ccReportPages_ = [];          // [{ blob, name }] hasil gambar
+    var ccReportExpected_ = 0;        // jumlah halaman gambar yang sedang disiapkan
+    var ccReportToken_ = 0;
+    var ccReportSummaryText_ = '';    // teks pendamping gambar
+    var ccReportFullText_ = '';       // laporan format teks saja
+    var ccReportOpts_ = { scope: '', format: 'image', aging: true, recipient: '' };
+    var CCR_RECIP_KEY_ = 'qccms_wa_recipients';
+    var CCR_PREF_KEY_ = 'qccms_wa_report_prefs';
 
     /** Proyek sesuai filter aktif Command Center (aturan sama dengan renderCCProjects_), urut kritis dulu. */
     function getCCReportProjects_() {
       var list = (ccCache_ && ccCache_.projects) ? ccCache_.projects : [];
+      if (ccReportOpts_.scope) {
+        return list.filter(function (p) { return String(p.code) === ccReportOpts_.scope; });
+      }
       var disc = ccDisciplineFilter_ || '';
       var q = ccProjectSearch_ || '';
       var out = list.filter(function (p) {
@@ -14024,27 +14038,44 @@ function exportCCDetailCSV_() {
     }
 
     /** Kalimat ringkasan laporan, disusun dari angka yang sama dengan gambar. */
-    function buildCCReportNarrative_(projects, s, discKeys, dateLabel) {
+    function buildCCReportNarrative_(projects, s, discKeys, dateLabel, single) {
       var paras = [];
       var tone = s.progress >= 80 ? 'Progres penutupan dokumen sudah baik.' :
                  (s.progress >= 50 ? 'Progres penutupan dokumen berjalan, tetapi masih perlu didorong.' :
                   'Progres penutupan dokumen masih rendah dan perlu perhatian.');
-      paras.push('Per ' + dateLabel + ', tercatat ' + ccrNum_(s.total) + ' dokumen mutu dari ' + projects.length +
-        ' proyek aktif. Sebanyak ' + ccrNum_(s.closed) + ' dokumen (' + s.progress + '%) telah closed, sementara ' +
-        ccrNum_(s.open) + ' dokumen masih open dan memerlukan tindak lanjut. ' + tone);
+      var closedPart = ' Sebanyak ' + ccrNum_(s.closed) + ' dokumen (' + s.progress + '%) telah closed, sementara ' +
+        ccrNum_(s.open) + ' dokumen masih open dan memerlukan tindak lanjut. ' + tone;
 
-      var oldest = null;
-      projects.forEach(function (p) {
-        if ((p.open || 0) > 0 && (!oldest || (p.oldestOpenDays || 0) > (oldest.oldestOpenDays || 0))) oldest = p;
-      });
-      if (s.critical > 0) {
-        paras.push(s.critical + ' proyek berstatus kritis' +
-          (oldest ? ', dengan aging terlama di proyek ' + oldest.code + ' (' + (oldest.oldestOpenDays || 0) + ' hari)' : '') +
-          '. Mohon PIC terkait memprioritaskan penyelesaian dokumen open di proyek tersebut.');
-      } else if (s.warning > 0) {
-        paras.push('Tidak ada proyek kritis, namun ' + s.warning + ' proyek berstatus waspada dan perlu dipantau agar tidak menjadi kritis.');
+      if (single) {
+        paras.push('Per ' + dateLabel + ', proyek ' + single.code + (single.name ? ' (' + single.name + ')' : '') +
+          ' mencatat ' + ccrNum_(s.total) + ' dokumen mutu.' + closedPart);
+        var age = (single.open || 0) > 0 ? (single.oldestOpenDays || 0) : 0;
+        if (single.health === 'red') {
+          paras.push('Status proyek kritis' + (age ? ', dengan dokumen open terlama berumur ' + age + ' hari' : '') +
+            '. Mohon PIC proyek memprioritaskan penyelesaian dokumen open.');
+        } else if (single.health === 'yellow') {
+          paras.push('Status proyek waspada' + (age ? ', dengan dokumen open terlama berumur ' + age + ' hari' : '') +
+            '. Perlu dipantau agar tidak menjadi kritis.');
+        } else {
+          paras.push('Status proyek aman. Pertahankan ritme penutupan dokumen seperti saat ini.');
+        }
       } else {
-        paras.push('Seluruh proyek berada dalam batas aman. Pertahankan ritme penutupan dokumen seperti saat ini.');
+        var filtered = !!(ccDisciplineFilter_ || ccProjectSearch_);
+        paras.push('Per ' + dateLabel + ', tercatat ' + ccrNum_(s.total) + ' dokumen mutu dari ' + projects.length +
+          ' proyek' + (filtered ? ' sesuai filter' : '') + '.' + closedPart);
+        var oldest = null;
+        projects.forEach(function (p) {
+          if ((p.open || 0) > 0 && (!oldest || (p.oldestOpenDays || 0) > (oldest.oldestOpenDays || 0))) oldest = p;
+        });
+        if (s.critical > 0) {
+          paras.push(s.critical + ' proyek berstatus kritis' + (s.warning ? ' dan ' + s.warning + ' proyek waspada' : '') + '.' +
+            (oldest ? ' Dokumen open dengan aging terlama ada di proyek ' + oldest.code + ' (' + (oldest.oldestOpenDays || 0) + ' hari).' : '') +
+            ' Mohon PIC terkait memprioritaskan penyelesaian dokumen open di proyek kritis.');
+        } else if (s.warning > 0) {
+          paras.push('Tidak ada proyek kritis, namun ' + s.warning + ' proyek berstatus waspada dan perlu dipantau agar tidak menjadi kritis.');
+        } else {
+          paras.push('Seluruh proyek berada dalam batas aman. Pertahankan ritme penutupan dokumen seperti saat ini.');
+        }
       }
       if (discKeys.length) {
         paras.push('Volume ITR terbesar berasal dari disiplin ' + discKeys[0].replace(/^ITR\s+/i, '') +
@@ -14053,25 +14084,116 @@ function exportCCDetailCSV_() {
       return paras;
     }
 
-    /** Menggambar laporan dan mengembalikan canvas. logo: Image yang sudah dimuat, atau null. */
-    function drawCCReportCanvas_(logo) {
+    /** Semua angka & teks laporan dihitung sekali di sini, dipakai gambar maupun teks. */
+    function buildCCReportData_() {
       var projects = getCCReportProjects_();
       var s = summarizeCCReport_(projects);
-      var FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
-      var W = 1080, PAD = 48, CW = W - PAD * 2;
-      var MAX_ROWS = 12;
-      var shown = projects.slice(0, MAX_ROWS);
-      var more = projects.length - shown.length;
       var discKeys = Object.keys(s.itrByDisc).sort(function (a, b) { return s.itrByDisc[b] - s.itrByDisc[a]; }).slice(0, 6);
-      var attention = projects.filter(function (p) { return p.health === 'red' && p.open > 0; }).slice(0, 5);
+      // Kritis dulu, lalu waspada (urutan dari getCCReportProjects_)
+      var attention = projects.filter(function (p) { return (p.health === 'red' || p.health === 'yellow') && p.open > 0; }).slice(0, 5);
+      var single = (ccReportOpts_.scope && projects.length === 1) ? projects[0] : null;
 
       var now = new Date();
       var dayName = now.toLocaleDateString('id-ID', { weekday: 'long' });
       var dateStr = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
       var timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
+      var filt = [];
+      if (!ccReportOpts_.scope) {
+        if (ccDisciplineFilter_) filt.push('Disiplin: ' + ccDisciplineFilter_);
+        if (ccProjectSearch_) filt.push('Cari: "' + ccProjectSearch_ + '"');
+      }
+      var subtitle = single ? ('Proyek ' + single.code + (single.name ? ' · ' + single.name : '')) : 'Ringkasan Command Center · QC-CMS EDMS';
+      var narrative = buildCCReportNarrative_(projects, s, discKeys, dayName + ', ' + dateStr + ' pukul ' + timeStr, single);
+
+      // Dokumen open terlama (butuh field topOpenDocs dari server)
+      var agingDocs = [], agingAvailable = false;
+      projects.forEach(function (p) {
+        if (!Array.isArray(p.topOpenDocs)) return;
+        agingAvailable = true;
+        p.topOpenDocs.forEach(function (doc) {
+          agingDocs.push({
+            code: p.code, nfi: doc.nfi || '', itr: doc.itr || '', subject: doc.subject || '',
+            discipline: doc.discipline || '', type: doc.type || '', pic: doc.pic || '', days: Number(doc.days) || 0
+          });
+        });
+      });
+      agingDocs.sort(function (a, b) { return b.days - a.days; });
+      agingDocs = agingDocs.slice(0, 20);
+
+      var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+      var stamp = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
+      var base = 'Laporan-QAQC-' + (single ? String(single.code).replace(/[^A-Za-z0-9_-]+/g, '-') + '-' : '') + stamp;
+
+      return {
+        projects: projects, s: s, discKeys: discKeys, attention: attention, single: single,
+        now: now, dayName: dayName, dateStr: dateStr, timeStr: timeStr,
+        filt: filt, subtitle: subtitle, narrative: narrative,
+        agingDocs: agingDocs, agingAvailable: agingAvailable, base: base
+      };
+    }
+
+    function ccrHealthLabel_(h) { return h === 'red' ? 'Kritis' : (h === 'yellow' ? 'Waspada' : 'Aman'); }
+
+    function ccrClip_(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+
+    /** Teks WhatsApp. full=false: pendamping gambar (ringkas). full=true: laporan format teks saja. */
+    function buildCCReportText_(d, full) {
+      var s = d.s;
+      var lines = ['*Laporan Status QA/QC*' + (d.single ? ' · ' + d.single.code : ''), d.dayName + ', ' + d.dateStr + ' · ' + d.timeStr];
+      if (d.filt.length) lines.push('_' + d.filt.join(' · ') + '_');
+      d.narrative.forEach(function (p) { lines.push('', p); });
+      lines.push('', 'Progres closed: *' + s.progress + '%* (' + ccrNum_(s.closed) + ' dari ' + ccrNum_(s.total) + ' dokumen)');
+      if (d.single) lines.push('Open aktif: *' + ccrNum_(s.open) + '* · Status: *' + ccrHealthLabel_(d.single.health) + '*');
+      else lines.push('Open aktif: *' + ccrNum_(s.open) + '* · Proyek kritis: *' + s.critical + '* · Waspada: *' + s.warning + '*');
+
+      if (full) {
+        lines.push('', 'NFI: ' + ccrNum_(s.nfi) + ' · ITR: ' + ccrNum_(s.itr) + ' · MRIR: ' + ccrNum_(s.mrir));
+        if (!d.single && d.projects.length) {
+          lines.push('', '*Status per proyek*');
+          var MAXP = 25;
+          d.projects.slice(0, MAXP).forEach(function (p) {
+            var pct = p.total > 0 ? Math.round((p.closed / p.total) * 100) : 0;
+            var open = p.open || 0;
+            lines.push('• ' + p.code + ' [' + ccrHealthLabel_(p.health) + '] ' + pct + '% closed, ' + ccrNum_(open) + ' open' +
+              (open > 0 ? ', terlama ' + (p.oldestOpenDays || 0) + ' hari' : ''));
+          });
+          if (d.projects.length > MAXP) lines.push('_+ ' + (d.projects.length - MAXP) + ' proyek lainnya_');
+        }
+        if (d.discKeys.length) {
+          lines.push('', '*ITR per disiplin*');
+          d.discKeys.forEach(function (k) { lines.push('• ' + k.replace(/^ITR\s+/i, '') + ': ' + ccrNum_(s.itrByDisc[k])); });
+        }
+        if (ccReportOpts_.aging && d.agingDocs.length) {
+          lines.push('', '*Dokumen open terlama*');
+          d.agingDocs.slice(0, 15).forEach(function (doc, i) {
+            lines.push((i + 1) + '. ' + (d.single ? '' : doc.code + ' · ') + (doc.nfi || doc.itr || '-') + ' · ' +
+              ccrClip_(doc.subject, 60) + ' (' + doc.days + ' hari)');
+          });
+        }
+      } else if (d.attention.length && !d.single) {
+        lines.push('', 'Perlu perhatian:');
+        d.attention.forEach(function (p) { lines.push('• ' + p.code + ' (' + (p.health === 'red' ? 'kritis' : 'waspada') + '): ' + p.open + ' open, terlama ' + (p.oldestOpenDays || 0) + ' hari'); });
+      }
+      lines.push('', '_Dikirim dari QC-CMS EDMS_');
+      return lines.join('\n');
+    }
+
+    /** Menggambar laporan dan mengembalikan canvas. logo: Image yang sudah dimuat, atau null. */
+    function drawCCReportCanvas_(logo, d) {
+      var projects = d.projects;
+      var s = d.s;
+      var FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+      var W = 1080, PAD = 48, CW = W - PAD * 2;
+      var MAX_ROWS = 12;
+      var shown = projects.slice(0, MAX_ROWS);
+      var more = projects.length - shown.length;
+      var discKeys = d.discKeys;
+      var attention = d.attention;
+      var now = d.now, dayName = d.dayName, dateStr = d.dateStr, timeStr = d.timeStr;
+
       // Kalimat catatan: ukur dulu agar tinggi kartu pas
-      var narrative = buildCCReportNarrative_(projects, s, discKeys, dayName + ', ' + dateStr + ' pukul ' + timeStr);
+      var narrative = d.narrative;
       var NARR_FONT = '500 19px ' + FONT, NARR_LH = 30;
       var mctx = document.createElement('canvas').getContext('2d');
       mctx.font = NARR_FONT;
@@ -14104,18 +14226,10 @@ function exportCCDetailCSV_() {
       ctx.fillRect(0, 0, W, H);
 
       // ── Header ──
-      var hg = ctx.createLinearGradient(0, 0, W, 320);
-      hg.addColorStop(0, '#0b1a3f');
-      hg.addColorStop(0.55, '#13275a');
-      hg.addColorStop(1, '#1f4f99');
-      ctx.fillStyle = hg;
+      ctx.fillStyle = '#163d78';
       ctx.fillRect(0, 0, W, 330);
-      ctx.save();
-      ctx.globalAlpha = 0.08;
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(W - 90, 40, 190, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(W - 300, 300, 110, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
+      ctx.fillStyle = '#ed2e35';
+      ctx.fillRect(0, 0, W, 6);
       // Logo perusahaan (jika tersedia), lalu nama perusahaan di sampingnya
       var brandX = PAD;
       if (logo && logo.naturalWidth) {
@@ -14127,81 +14241,74 @@ function exportCCDetailCSV_() {
         ctx.fillRect(brandX, 38, 2, 32);
         brandX += 16;
       } else {
-        ctx.fillStyle = '#f59e0b';
+        ctx.fillStyle = '#ed2e35';
         ctx.fillRect(PAD, 52, 54, 5);
         brandX = PAD + 68;
       }
 
-      ctx.fillStyle = '#fbbf24';
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
       ctx.font = '700 17px ' + FONT;
       ctx.fillText('PT ASUKA ENGINEERING INDONESIA', brandX, 60);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 50px ' + FONT;
+      ctx.font = '700 50px ' + FONT;
       ctx.fillText('Laporan Status QA/QC', PAD, 122);
       ctx.fillStyle = 'rgba(255,255,255,0.78)';
       ctx.font = '500 22px ' + FONT;
-      ctx.fillText('Ringkasan Command Center · QC-CMS EDMS', PAD, 158);
+      ctx.fillText(ccrFit_(ctx, d.subtitle, W - PAD * 2 - 250), PAD, 158);
 
       // Kotak tanggal (kanan)
       ctx.fillStyle = 'rgba(255,255,255,0.12)';
-      ccrRound_(ctx, W - PAD - 220, 40, 220, 120, 18); ctx.fill();
+      ccrRound_(ctx, W - PAD - 220, 40, 220, 120, 6); ctx.fill();
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(255,255,255,0.75)';
       ctx.font = '600 17px ' + FONT;
       ctx.fillText(dayName.toUpperCase(), W - PAD - 110, 74);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 28px ' + FONT;
+      ctx.font = '700 28px ' + FONT;
       ctx.fillText(dateStr, W - PAD - 110, 112);
-      ctx.fillStyle = '#fbbf24';
+      ctx.fillStyle = '#ffffff';
       ctx.font = '700 18px ' + FONT;
       ctx.fillText('Pukul ' + timeStr, W - PAD - 110, 142);
       ctx.textAlign = 'left';
 
       // Chip filter
-      var filt = [];
-      if (ccDisciplineFilter_) filt.push('Disiplin: ' + ccDisciplineFilter_);
-      if (ccProjectSearch_) filt.push('Cari: "' + ccProjectSearch_ + '"');
+      var filt = d.filt;
       if (filt.length) {
         ctx.font = '600 16px ' + FONT;
         var ft = ccrFit_(ctx, 'Filter · ' + filt.join(' · '), 560);
         var fw = ctx.measureText(ft).width + 28;
-        ctx.fillStyle = 'rgba(251,191,36,0.18)';
-        ccrRound_(ctx, PAD, 174, fw, 30, 15); ctx.fill();
-        ctx.fillStyle = '#fde68a';
+        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        ccrRound_(ctx, PAD, 174, fw, 30, 4); ctx.fill();
+        ctx.fillStyle = '#ffffff';
         ctx.fillText(ft, PAD + 14, 195);
       }
 
       function card(x, y, w, h, r) {
         ctx.save();
-        ctx.shadowColor = 'rgba(15,31,75,0.12)';
-        ctx.shadowBlur = 24;
-        ctx.shadowOffsetY = 8;
+        ctx.shadowColor = 'rgba(15,23,42,0.08)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 2;
         ctx.fillStyle = '#ffffff';
-        ccrRound_(ctx, x, y, w, h, r || 20);
+        ccrRound_(ctx, x, y, w, h, r || 8);
         ctx.fill();
         ctx.restore();
       }
 
       // ── Kartu progres global ──
-      card(PAD, yCard, CW, hCard, 24);
+      card(PAD, yCard, CW, hCard, 8);
       var cx = PAD + 130, cy = yCard + hCard / 2, R = 78;
-      ctx.lineCap = 'round';
       ctx.lineWidth = 22;
       ctx.strokeStyle = '#e5eaf2';
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
       if (s.progress > 0) {
-        var rg = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
-        rg.addColorStop(0, '#22c55e');
-        rg.addColorStop(1, '#15803d');
-        ctx.strokeStyle = rg;
+        ctx.strokeStyle = '#16a34a';
         ctx.beginPath();
         ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (s.progress / 100));
         ctx.stroke();
       }
-      ctx.lineCap = 'butt';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#0f172a';
-      ctx.font = '800 40px ' + FONT;
+      ctx.font = '700 40px ' + FONT;
       ctx.fillText(s.progress + '%', cx, cy + 10);
       ctx.fillStyle = '#64748b';
       ctx.font = '600 14px ' + FONT;
@@ -14210,11 +14317,13 @@ function exportCCDetailCSV_() {
 
       var sx = PAD + 270;
       ctx.fillStyle = '#0f172a';
-      ctx.font = '800 26px ' + FONT;
+      ctx.font = '700 26px ' + FONT;
       ctx.fillText('Progres Penyelesaian Dokumen', sx, yCard + 56);
       ctx.fillStyle = '#64748b';
       ctx.font = '500 17px ' + FONT;
-      ctx.fillText(ccrNum_(s.total) + ' dokumen · ' + projects.length + ' proyek aktif' + (s.critical ? ' · ' + s.critical + ' kritis' : ''), sx, yCard + 84);
+      ctx.fillText(d.single
+        ? ccrNum_(s.total) + ' dokumen · status ' + ccrHealthLabel_(d.single.health).toLowerCase() + (d.single.pic ? ' · PIC ' + d.single.pic : '')
+        : ccrNum_(s.total) + ' dokumen · ' + projects.length + ' proyek' + (s.critical ? ' · ' + s.critical + ' kritis' : '') + (s.warning ? ' · ' + s.warning + ' waspada' : ''), sx, yCard + 84);
 
       var stats = [
         { lbl: 'Closed', val: s.closed, col: '#16a34a', bg: '#f0fdf4' },
@@ -14225,10 +14334,10 @@ function exportCCDetailCSV_() {
       stats.forEach(function (st, i) {
         var bx = sx + i * (bw + 12), by = yCard + 108;
         ctx.fillStyle = st.bg;
-        ccrRound_(ctx, bx, by, bw, 92, 16); ctx.fill();
+        ccrRound_(ctx, bx, by, bw, 92, 6); ctx.fill();
         ctx.fillStyle = st.col;
         ctx.fillRect(bx, by + 18, 4, 56);
-        ctx.font = '800 32px ' + FONT;
+        ctx.font = '700 32px ' + FONT;
         ctx.fillText(ccrNum_(st.val), bx + 20, by + 50);
         ctx.fillStyle = '#475569';
         ctx.font = '600 15px ' + FONT;
@@ -14240,14 +14349,17 @@ function exportCCDetailCSV_() {
         { lbl: 'NFI Unik', tag: 'NFI', val: s.nfi, col: '#2563eb' },
         { lbl: 'ITR Terverifikasi', tag: 'ITR', val: s.itr, col: '#163d78' },
         { lbl: 'MRIR Material', tag: 'MRIR', val: s.mrir, col: '#d97706' },
-        { lbl: 'Proyek Kritis', tag: 'KRT', val: s.critical, col: s.critical ? '#dc2626' : '#16a34a' }
+        d.single
+          ? { lbl: 'Status Proyek', tag: 'STS', text: ccrHealthLabel_(d.single.health),
+              col: d.single.health === 'red' ? '#dc2626' : (d.single.health === 'yellow' ? '#d97706' : '#16a34a') }
+          : { lbl: 'Proyek Kritis', tag: 'KRT', val: s.critical, col: s.critical ? '#dc2626' : '#16a34a' }
       ];
       var kw = (CW - 3 * 20) / 4;
       kpis.forEach(function (k, i) {
         var kx = PAD + i * (kw + 20);
-        card(kx, yKpi, kw, hKpi, 20);
+        card(kx, yKpi, kw, hKpi, 8);
         ctx.save();
-        ccrRound_(ctx, kx, yKpi, kw, hKpi, 20); ctx.clip();
+        ccrRound_(ctx, kx, yKpi, kw, hKpi, 8); ctx.clip();
         ctx.fillStyle = k.col;
         ctx.fillRect(kx, yKpi, kw, 6);
         ctx.restore();
@@ -14256,20 +14368,20 @@ function exportCCDetailCSV_() {
         ctx.font = '700 13px ' + FONT;
         ctx.fillText(ccrFit_(ctx, k.lbl.toUpperCase(), kw - 44 - tgW - 10), kx + 22 + tgW + 10, yKpi + 45);
         ctx.fillStyle = k.col;
-        ctx.font = '800 46px ' + FONT;
-        ctx.fillText(ccrNum_(k.val), kx + 22, yKpi + 112);
+        ctx.font = (k.text ? '700 36px ' : '700 46px ') + FONT;
+        ctx.fillText(k.text || ccrNum_(k.val), kx + 22, yKpi + 112);
       });
 
       // ── Catatan laporan (kalimat ringkasan) ──
-      card(PAD, yNarr, CW, hNarr, 24);
+      card(PAD, yNarr, CW, hNarr, 8);
       ctx.save();
-      ccrRound_(ctx, PAD, yNarr, CW, hNarr, 24); ctx.clip();
+      ccrRound_(ctx, PAD, yNarr, CW, hNarr, 8); ctx.clip();
       ctx.fillStyle = '#163d78';
       ctx.fillRect(PAD, yNarr, 6, hNarr);
       ctx.restore();
       var ntW = ccrTag_(ctx, PAD + 28, yNarr + 40, 'CATATAN', '#163d781f', '#163d78', 13);
       ctx.fillStyle = '#0f172a';
-      ctx.font = '800 22px ' + FONT;
+      ctx.font = '700 22px ' + FONT;
       ctx.fillText('Ringkasan Laporan', PAD + 28 + ntW + 12, yNarr + 48);
       var ny = yNarr + 78 + 20;
       ctx.font = NARR_FONT;
@@ -14284,10 +14396,10 @@ function exportCCDetailCSV_() {
       });
 
       // ── Tabel status per proyek ──
-      card(PAD, yProj, CW, hProj, 24);
+      card(PAD, yProj, CW, hProj, 8);
       var spW = ccrTag_(ctx, PAD + 28, yProj + 38, 'PRJ', '#163d781f', '#163d78', 13);
       ctx.fillStyle = '#0f172a';
-      ctx.font = '800 26px ' + FONT;
+      ctx.font = '700 26px ' + FONT;
       ctx.fillText('Status per Proyek', PAD + 28 + spW + 12, yProj + 47);
       // legenda
       var HTAG = {
@@ -14315,7 +14427,7 @@ function exportCCDetailCSV_() {
       var colBar = tx + 350, barW = 200, colPct = colBar + barW + 14, colOpen = tx + tw - 210, colAge = tx + tw;
       var yh = yProj + 64;
       ctx.fillStyle = '#f1f5f9';
-      ccrRound_(ctx, tx, yh, tw, 40, 10); ctx.fill();
+      ccrRound_(ctx, tx, yh, tw, 40, 4); ctx.fill();
       ctx.fillStyle = '#64748b';
       ctx.font = '700 13px ' + FONT;
       ctx.fillText('PROYEK', tx + 60, yh + 26);
@@ -14334,14 +14446,14 @@ function exportCCDetailCSV_() {
         var ry = yh + 46 + i * rowH;
         if (i % 2 === 1) {
           ctx.fillStyle = '#f8fafc';
-          ccrRound_(ctx, tx, ry, tw, rowH - 6, 10); ctx.fill();
+          ccrRound_(ctx, tx, ry, tw, rowH - 6, 4); ctx.fill();
         }
         var mid = ry + (rowH - 6) / 2;
         var hd = HTAG[p.health] || { t: '---', bg: '#f1f5f9', fg: '#64748b' };
         ccrTag_(ctx, tx + 10, mid, hd.t, hd.bg, hd.fg, 12);
 
         ctx.fillStyle = '#0f172a';
-        ctx.font = '800 20px ' + FONT;
+        ctx.font = '700 20px ' + FONT;
         ctx.fillText(ccrFit_(ctx, p.code || '-', 276), tx + 60, mid - 3);
         ctx.fillStyle = '#64748b';
         ctx.font = '500 15px ' + FONT;
@@ -14349,31 +14461,31 @@ function exportCCDetailCSV_() {
 
         var pct = p.total > 0 ? Math.round((p.closed / p.total) * 100) : 0;
         ctx.fillStyle = '#e5eaf2';
-        ccrRound_(ctx, colBar, mid - 8, barW, 16, 8); ctx.fill();
+        ccrRound_(ctx, colBar, mid - 8, barW, 16, 2); ctx.fill();
         if (pct > 0) {
           ctx.fillStyle = pct >= 80 ? '#16a34a' : (pct >= 50 ? '#2563eb' : '#f59e0b');
-          ccrRound_(ctx, colBar, mid - 8, Math.max(16, barW * pct / 100), 16, 8); ctx.fill();
+          ccrRound_(ctx, colBar, mid - 8, Math.max(4, barW * pct / 100), 16, 2); ctx.fill();
         }
         ctx.fillStyle = '#0f172a';
-        ctx.font = '800 18px ' + FONT;
+        ctx.font = '700 18px ' + FONT;
         ctx.fillText(pct + '%', colPct, mid + 6);
         ctx.fillStyle = '#94a3b8';
         ctx.font = '500 13px ' + FONT;
         ctx.fillText(ccrNum_(p.closed) + '/' + ccrNum_(p.total), colPct + 50, mid + 6);
 
         var open = p.open || 0;
-        ctx.font = '800 16px ' + FONT;
+        ctx.font = '700 16px ' + FONT;
         var ot = ccrNum_(open) + ' open';
         var ow = ctx.measureText(ot).width + 24;
         ctx.fillStyle = open > 0 ? '#fee2e2' : '#dcfce7';
-        ccrRound_(ctx, colOpen, mid - 16, ow, 32, 16); ctx.fill();
+        ccrRound_(ctx, colOpen, mid - 16, ow, 32, 4); ctx.fill();
         ctx.fillStyle = open > 0 ? '#b91c1c' : '#15803d';
         ctx.fillText(ot, colOpen + 12, mid + 6);
 
         var age = (open > 0) ? (p.oldestOpenDays || 0) : 0;
         ctx.textAlign = 'right';
         ctx.fillStyle = age > 30 ? '#dc2626' : (age > 14 ? '#d97706' : '#64748b');
-        ctx.font = '800 20px ' + FONT;
+        ctx.font = '700 20px ' + FONT;
         ctx.fillText(open > 0 ? age + ' hari' : '—', colAge - 12, mid + 7);
         ctx.textAlign = 'left';
       });
@@ -14385,10 +14497,10 @@ function exportCCDetailCSV_() {
 
       // ── Bawah: disiplin ITR & perlu perhatian ──
       var half = (CW - 24) / 2;
-      card(PAD, yBottom, half, hBottom, 24);
+      card(PAD, yBottom, half, hBottom, 8);
       var idW = ccrTag_(ctx, PAD + 26, yBottom + 37, 'ITR', '#163d781f', '#163d78', 12);
       ctx.fillStyle = '#0f172a';
-      ctx.font = '800 22px ' + FONT;
+      ctx.font = '700 22px ' + FONT;
       ctx.fillText('ITR per Disiplin', PAD + 26 + idW + 10, yBottom + 45);
       if (!discKeys.length) {
         ctx.fillStyle = '#64748b';
@@ -14396,7 +14508,7 @@ function exportCCDetailCSV_() {
         ctx.fillText('Belum ada data ITR.', PAD + 26, yBottom + 90);
       }
       var maxD = discKeys.length ? s.itrByDisc[discKeys[0]] : 1;
-      var palette = ['#163d78', '#2563eb', '#0891b2', '#7c3aed', '#d97706', '#64748b'];
+      var palette = ['#163d78', '#2563eb', '#0891b2', '#0f766e', '#d97706', '#64748b'];
       discKeys.forEach(function (k, i) {
         var dy = yBottom + 78 + i * 50;
         ctx.fillStyle = '#334155';
@@ -14404,47 +14516,49 @@ function exportCCDetailCSV_() {
         ctx.fillText(ccrFit_(ctx, k.replace(/^ITR\s+/i, ''), 130), PAD + 26, dy + 16);
         var bx = PAD + 166, bMax = half - 166 - 90;
         ctx.fillStyle = '#eef2f8';
-        ccrRound_(ctx, bx, dy + 2, bMax, 18, 9); ctx.fill();
+        ccrRound_(ctx, bx, dy + 2, bMax, 18, 2); ctx.fill();
         ctx.fillStyle = palette[i % palette.length];
-        ccrRound_(ctx, bx, dy + 2, Math.max(18, bMax * (s.itrByDisc[k] / (maxD || 1))), 18, 9); ctx.fill();
+        ccrRound_(ctx, bx, dy + 2, Math.max(4, bMax * (s.itrByDisc[k] / (maxD || 1))), 18, 2); ctx.fill();
         ctx.fillStyle = '#0f172a';
-        ctx.font = '800 16px ' + FONT;
+        ctx.font = '700 16px ' + FONT;
         ctx.fillText(ccrNum_(s.itrByDisc[k]), bx + bMax + 12, dy + 17);
       });
 
       var ax = PAD + half + 24;
-      card(ax, yBottom, half, hBottom, 24);
+      card(ax, yBottom, half, hBottom, 8);
       var ppW = ccrTag_(ctx, ax + 26, yBottom + 37, 'ALERT', '#fee2e2', '#b91c1c', 12);
       ctx.fillStyle = '#0f172a';
-      ctx.font = '800 22px ' + FONT;
+      ctx.font = '700 22px ' + FONT;
       ctx.fillText('Perlu Perhatian', ax + 26 + ppW + 10, yBottom + 45);
       if (!attention.length) {
         ctx.fillStyle = '#f0fdf4';
-        ccrRound_(ctx, ax + 22, yBottom + 70, half - 44, 92, 16); ctx.fill();
+        ccrRound_(ctx, ax + 22, yBottom + 70, half - 44, 92, 6); ctx.fill();
         ctx.fillStyle = '#15803d';
-        ctx.font = '800 19px ' + FONT;
-        ctx.fillText('Tidak ada proyek kritis', ax + 44, yBottom + 108);
+        ctx.font = '700 19px ' + FONT;
+        ctx.fillText('Tidak ada proyek kritis atau waspada', ax + 44, yBottom + 108);
         ctx.fillStyle = '#166534';
         ctx.font = '500 15px ' + FONT;
         ctx.fillText('Semua proyek dalam batas aman.', ax + 44, yBottom + 136);
       }
       attention.forEach(function (p, i) {
         var ay = yBottom + 70 + i * 66;
-        ctx.fillStyle = '#fef2f2';
-        ccrRound_(ctx, ax + 22, ay, half - 44, 56, 12); ctx.fill();
-        var atW = ccrTag_(ctx, ax + 36, ay + 28, 'KRT', '#fecaca', '#b91c1c', 12);
-        ctx.fillStyle = '#7f1d1d';
-        ctx.font = '800 17px ' + FONT;
+        var isRed = p.health === 'red';
+        ctx.fillStyle = isRed ? '#fef2f2' : '#fffbeb';
+        ccrRound_(ctx, ax + 22, ay, half - 44, 56, 6); ctx.fill();
+        var atW = isRed ? ccrTag_(ctx, ax + 36, ay + 28, 'KRT', '#fecaca', '#b91c1c', 12)
+                        : ccrTag_(ctx, ax + 36, ay + 28, 'WSP', '#fde68a', '#92400e', 12);
+        ctx.fillStyle = isRed ? '#7f1d1d' : '#78350f';
+        ctx.font = '700 17px ' + FONT;
         ctx.fillText(ccrFit_(ctx, p.code || '-', half - 110 - atW), ax + 48 + atW, ay + 24);
-        ctx.fillStyle = '#991b1b';
+        ctx.fillStyle = isRed ? '#991b1b' : '#92400e';
         ctx.font = '500 14px ' + FONT;
         ctx.fillText(ccrNum_(p.open) + ' open · terlama ' + (p.oldestOpenDays || 0) + ' hari', ax + 48 + atW, ay + 45);
       });
 
       // ── Footer ──
-      ctx.fillStyle = '#13275a';
+      ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, yFooter, W, H - yFooter);
-      ctx.fillStyle = '#f59e0b';
+      ctx.fillStyle = '#ed2e35';
       ctx.fillRect(0, yFooter, W, 4);
       var who = (currentUser && currentUser.fullName) ? currentUser.fullName : 'QC-CMS EDMS';
       ctx.fillStyle = '#ffffff';
@@ -14460,22 +14574,171 @@ function exportCCDetailCSV_() {
       ctx.fillText('Data per ' + ((lu && !isNaN(lu.getTime())) ? lu.toLocaleString('id-ID') : now.toLocaleString('id-ID')), W - PAD, yFooter + 57);
       ctx.textAlign = 'left';
 
-      // Teks pendamping untuk WhatsApp
-      var lines = [
-        '*Laporan Status QA/QC*',
-        dayName + ', ' + dateStr + ' · ' + timeStr
-      ];
-      if (filt.length) lines.push('_' + filt.join(' · ') + '_');
-      narrative.forEach(function (p) { lines.push('', p); });
-      lines.push('', 'Progres closed: *' + s.progress + '%* (' + ccrNum_(s.closed) + ' dari ' + ccrNum_(s.total) + ' dokumen)');
-      lines.push('Open aktif: *' + ccrNum_(s.open) + '* · Proyek kritis: *' + s.critical + '*');
-      if (attention.length) {
-        lines.push('', 'Perlu perhatian:');
-        attention.forEach(function (p) { lines.push('• ' + p.code + ': ' + p.open + ' open, terlama ' + (p.oldestOpenDays || 0) + ' hari'); });
+      return cv;
+    }
+
+    /** Halaman 2: daftar dokumen open terlama. */
+    function drawCCAgingCanvas_(logo, d) {
+      var FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+      var W = 1080, PAD = 48, CW = W - PAD * 2;
+      var docs = d.agingDocs;
+      var rowH = 76;
+      var yCard = 236;
+      var hCard = 64 + 46 + Math.max(docs.length, 1) * rowH + 20;
+      var yNote = yCard + hCard + 30;
+      var yFooter = yNote + 50;
+      var H = yFooter + 96;
+
+      var scale = 2;
+      var cv = document.createElement('canvas');
+      cv.width = W * scale;
+      cv.height = H * scale;
+      var ctx = cv.getContext('2d');
+      ctx.scale(scale, scale);
+      ctx.textBaseline = 'alphabetic';
+
+      ctx.fillStyle = '#eef2f8';
+      ctx.fillRect(0, 0, W, H);
+
+      // Header
+      ctx.fillStyle = '#163d78';
+      ctx.fillRect(0, 0, W, 300);
+      ctx.fillStyle = '#ed2e35';
+      ctx.fillRect(0, 0, W, 6);
+      var brandX = PAD;
+      if (logo && logo.naturalWidth) {
+        var lh = 42, lw = Math.min(200, lh * logo.naturalWidth / logo.naturalHeight);
+        lh = lw * logo.naturalHeight / logo.naturalWidth;
+        ctx.drawImage(logo, PAD, 50 - lh / 2, lw, lh);
+        brandX = PAD + lw + 14;
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.fillRect(brandX, 38, 2, 32);
+        brandX += 16;
+      } else {
+        ctx.fillStyle = '#ed2e35';
+        ctx.fillRect(PAD, 52, 54, 5);
+        brandX = PAD + 68;
       }
-      lines.push('', '_Dikirim dari QC-CMS EDMS_');
-      ccReportSummaryText_ = lines.join('\n');
-      ccReportFileName_ = 'Laporan-QAQC-' + now.toISOString().slice(0, 10) + '.png';
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.font = '700 17px ' + FONT;
+      ctx.fillText('PT ASUKA ENGINEERING INDONESIA', brandX, 60);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 44px ' + FONT;
+      ctx.fillText('Dokumen Open Terlama', PAD, 120);
+      ctx.fillStyle = 'rgba(255,255,255,0.78)';
+      ctx.font = '500 20px ' + FONT;
+      ctx.fillText(ccrFit_(ctx, d.subtitle + ' · ' + d.dayName + ', ' + d.dateStr + ' ' + d.timeStr, CW - 160), PAD, 156);
+      ccrTag_(ctx, W - PAD - 120, 64, 'HAL. 2', 'rgba(255,255,255,0.16)', '#ffffff', 14);
+      if (d.filt.length) {
+        ctx.font = '600 16px ' + FONT;
+        var ft = ccrFit_(ctx, 'Filter · ' + d.filt.join(' · '), 560);
+        var fw = ctx.measureText(ft).width + 28;
+        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        ccrRound_(ctx, PAD, 176, fw, 30, 4); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(ft, PAD + 14, 197);
+      }
+
+      // Kartu tabel
+      ctx.save();
+      ctx.shadowColor = 'rgba(15,23,42,0.08)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 2;
+      ctx.fillStyle = '#ffffff';
+      ccrRound_(ctx, PAD, yCard, CW, hCard, 8); ctx.fill();
+      ctx.restore();
+
+      var tgW = ccrTag_(ctx, PAD + 28, yCard + 38, 'AGING', '#fee2e2', '#b91c1c', 13);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 24px ' + FONT;
+      ctx.fillText('Prioritas Penutupan', PAD + 28 + tgW + 12, yCard + 46);
+
+      var tx = PAD + 28, tw = CW - 56;
+      var cNo = tx + 12, cPrj = tx + 56, cDoc = tx + 216, cSub = tx + 420, cAge = tx + tw - 12;
+      var subW = (cAge - 120) - cSub;
+      var yh = yCard + 64;
+      ctx.fillStyle = '#f1f5f9';
+      ccrRound_(ctx, tx, yh, tw, 40, 4); ctx.fill();
+      ctx.fillStyle = '#64748b';
+      ctx.font = '700 13px ' + FONT;
+      ctx.fillText('NO', cNo, yh + 26);
+      ctx.fillText('PROYEK', cPrj, yh + 26);
+      ctx.fillText('NO. NFI / ITR', cDoc, yh + 26);
+      ctx.fillText('SUBJEK · DISIPLIN', cSub, yh + 26);
+      ctx.textAlign = 'right';
+      ctx.fillText('UMUR', cAge, yh + 26);
+      ctx.textAlign = 'left';
+
+      if (!docs.length) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 18px ' + FONT;
+        ctx.fillText('Tidak ada dokumen open pada cakupan laporan ini.', tx + 16, yh + 40 + 46);
+      }
+      docs.forEach(function (doc, i) {
+        var ry = yh + 46 + i * rowH;
+        if (i % 2 === 1) {
+          ctx.fillStyle = '#f8fafc';
+          ccrRound_(ctx, tx, ry, tw, rowH - 6, 4); ctx.fill();
+        }
+        var mid = ry + (rowH - 6) / 2;
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '700 16px ' + CCR_MONO_;
+        ctx.fillText(String(i + 1), cNo, mid + 6);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 17px ' + FONT;
+        ctx.fillText(ccrFit_(ctx, doc.code || '-', 150), cPrj, mid + 6);
+
+        ctx.fillStyle = '#163d78';
+        ctx.font = '700 15px ' + CCR_MONO_;
+        ctx.fillText(ccrFit_(ctx, doc.nfi || '-', 190), cDoc, doc.itr && doc.itr !== doc.nfi ? mid - 4 : mid + 6);
+        if (doc.itr && doc.itr !== doc.nfi) {
+          ctx.fillStyle = '#64748b';
+          ctx.font = '500 13px ' + CCR_MONO_;
+          ctx.fillText(ccrFit_(ctx, doc.itr, 190), cDoc, mid + 18);
+        }
+
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '600 16px ' + FONT;
+        ctx.fillText(ccrFit_(ctx, doc.subject || '-', subW), cSub, mid - 4);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 13px ' + FONT;
+        var meta = [doc.discipline, doc.type, doc.pic ? 'PIC ' + doc.pic : ''].filter(function (x) { return x && x !== '(tidak ada)'; }).join(' · ');
+        ctx.fillText(ccrFit_(ctx, meta || '-', subW), cSub, mid + 18);
+
+        var age = doc.days || 0;
+        var col = age > 30 ? ['#fee2e2', '#b91c1c'] : (age > 14 ? ['#fef3c7', '#b45309'] : ['#f1f5f9', '#475569']);
+        ctx.font = '700 15px ' + FONT;
+        var at = age + ' hari';
+        var aw = ctx.measureText(at).width + 22;
+        ctx.fillStyle = col[0];
+        ccrRound_(ctx, cAge - aw, mid - 15, aw, 30, 4); ctx.fill();
+        ctx.fillStyle = col[1];
+        ctx.fillText(at, cAge - aw + 11, mid + 6);
+      });
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'italic 500 15px ' + FONT;
+      ctx.fillText('Umur dihitung dari tanggal issued. Maksimal 10 dokumen per proyek, 20 dokumen per laporan.', PAD, yNote);
+
+      // Footer
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, yFooter, W, H - yFooter);
+      ctx.fillStyle = '#ed2e35';
+      ctx.fillRect(0, yFooter, W, 4);
+      var who = (currentUser && currentUser.fullName) ? currentUser.fullName : 'QC-CMS EDMS';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 17px ' + FONT;
+      ctx.fillText(ccrFit_(ctx, 'Disusun oleh ' + who, 560), PAD, yFooter + 44);
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.font = '500 14px ' + FONT;
+      ctx.fillText('Dibuat otomatis dari QC-CMS EDMS · PT Asuka Engineering Indonesia', PAD, yFooter + 70);
+      var lu = (ccCache_ && ccCache_.lastUpdate) ? new Date(ccCache_.lastUpdate) : null;
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = '600 14px ' + FONT;
+      ctx.fillText('Data per ' + ((lu && !isNaN(lu.getTime())) ? lu.toLocaleString('id-ID') : d.now.toLocaleString('id-ID')), W - PAD, yFooter + 57);
+      ctx.textAlign = 'left';
       return cv;
     }
 
@@ -14504,56 +14767,260 @@ function exportCCDetailCSV_() {
       next();
     }
 
-    function openCCImageReport_() {
+    // ── Penerima WhatsApp tersimpan (per perangkat, localStorage) ──
+    function getCCRecipients_() {
+      try { var a = JSON.parse(localStorage.getItem(CCR_RECIP_KEY_) || '[]'); return Array.isArray(a) ? a : []; }
+      catch (e) { return []; }
+    }
+    function saveCCRecipients_(list) {
+      try { localStorage.setItem(CCR_RECIP_KEY_, JSON.stringify(list)); } catch (e) { /* storage penuh/diblokir */ }
+    }
+    function loadCCReportPrefs_() {
+      try {
+        var p = JSON.parse(localStorage.getItem(CCR_PREF_KEY_) || '{}') || {};
+        if (p.format === 'text' || p.format === 'image') ccReportOpts_.format = p.format;
+        if (typeof p.aging === 'boolean') ccReportOpts_.aging = p.aging;
+        if (typeof p.recipient === 'string') ccReportOpts_.recipient = p.recipient;
+      } catch (e) { /* abaikan */ }
+    }
+    function saveCCReportPrefs_() {
+      try {
+        localStorage.setItem(CCR_PREF_KEY_, JSON.stringify({
+          format: ccReportOpts_.format, aging: ccReportOpts_.aging, recipient: ccReportOpts_.recipient
+        }));
+      } catch (e) { /* abaikan */ }
+    }
+    /** 0812-3456-789 / +62 812... / 812... menjadi 62812... */
+    function normWaPhone_(v) {
+      var dg = String(v || '').replace(/\D/g, '');
+      if (dg.indexOf('0') === 0) dg = '62' + dg.slice(1);
+      else if (dg.indexOf('8') === 0) dg = '62' + dg;
+      return dg;
+    }
+    function ccRecipientName_(phone) {
+      var r = getCCRecipients_().filter(function (x) { return x.phone === phone; })[0];
+      return r ? r.name : '';
+    }
+
+    function renderCCRecipients_() {
+      var list = getCCRecipients_();
+      if (ccReportOpts_.recipient && !list.some(function (r) { return r.phone === ccReportOpts_.recipient; })) ccReportOpts_.recipient = '';
+      var sel = document.getElementById('ccrRecipient');
+      if (sel) {
+        sel.innerHTML = '<option value="">Pilih sendiri di WhatsApp</option>' + list.map(function (r) {
+          return '<option value="' + esc(r.phone) + '">' + esc(r.name) + ' (+' + esc(r.phone) + ')</option>';
+        }).join('');
+        sel.value = ccReportOpts_.recipient;
+      }
+      var box = document.getElementById('ccrRecipList');
+      if (box) {
+        box.innerHTML = list.length ? list.map(function (r) {
+          return '<div style="display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--border, #e2e8f0);">' +
+            '<span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + esc(r.name) +
+            ' <span style="color:var(--ink-muted, #64748b); font-family:Consolas, monospace; font-variant-numeric:tabular-nums;">+' + esc(r.phone) + '</span></span>' +
+            '<button type="button" onclick="removeCCRecipient_(\'' + esc(r.phone) + '\')" style="background:none; border:1px solid var(--border, #cbd5e1); border-radius:6px; padding:3px 8px; font-size:11px; cursor:pointer; color:#dc2626;">Hapus</button>' +
+            '</div>';
+        }).join('') : '<div style="color:var(--ink-muted, #64748b); padding:4px 0;">Belum ada penerima tersimpan.</div>';
+      }
+      updateCCReportButtons_();
+    }
+    function addCCRecipient_() {
+      var nEl = document.getElementById('ccrRecipName'), pEl = document.getElementById('ccrRecipPhone');
+      var name = String((nEl && nEl.value) || '').trim();
+      var phone = normWaPhone_(pEl && pEl.value);
+      if (!name) { showToast('Isi nama penerima.', 'error'); return; }
+      if (phone.length < 10 || phone.length > 15) { showToast('Nomor WhatsApp tidak valid. Contoh: 0812xxxxxxx', 'error'); return; }
+      var list = getCCRecipients_().filter(function (r) { return r.phone !== phone; });
+      list.push({ name: name, phone: phone });
+      list.sort(function (a, b) { return a.name.localeCompare(b.name); });
+      saveCCRecipients_(list);
+      ccReportOpts_.recipient = phone;
+      saveCCReportPrefs_();
+      if (nEl) nEl.value = '';
+      if (pEl) pEl.value = '';
+      renderCCRecipients_();
+      showToast('Penerima ' + name + ' disimpan.', 'success');
+    }
+    function removeCCRecipient_(phone) {
+      saveCCRecipients_(getCCRecipients_().filter(function (r) { return r.phone !== phone; }));
+      if (ccReportOpts_.recipient === phone) { ccReportOpts_.recipient = ''; saveCCReportPrefs_(); }
+      renderCCRecipients_();
+    }
+    function toggleCCRecipMgr_() {
+      var m = document.getElementById('ccrRecipMgr');
+      if (m) m.style.display = (m.style.display === 'none' ? 'block' : 'none');
+    }
+    function onCCRecipientChange_() {
+      var sel = document.getElementById('ccrRecipient');
+      ccReportOpts_.recipient = sel ? sel.value : '';
+      saveCCReportPrefs_();
+      updateCCReportButtons_();
+    }
+
+    function updateCCReportButtons_() {
+      var isText = ccReportOpts_.format === 'text';
+      var send = document.getElementById('ccrSendLabel');
+      if (send) {
+        var nm = ccReportOpts_.recipient ? ccRecipientName_(ccReportOpts_.recipient) : '';
+        send.textContent = nm ? 'Kirim ke ' + nm : 'Kirim ke WhatsApp';
+      }
+      var dl = document.getElementById('ccrBtnDownload');
+      if (dl) dl.style.display = isText ? 'none' : '';
+      var cp = document.getElementById('ccReportCopyBtn');
+      if (cp) cp.textContent = isText ? 'Salin Teks' : 'Salin Gambar';
+    }
+
+    var CCR_INPUT_CSS_ = 'width:100%; padding:7px 9px; border:1px solid var(--border, #cbd5e1); border-radius:6px; font-size:13px; background:var(--surface-card, #fff); color:inherit; box-sizing:border-box;';
+    var CCR_LABEL_CSS_ = 'display:block; font-size:11px; font-weight:600; color:var(--ink-muted, #64748b); margin-bottom:4px; letter-spacing:0.02em;';
+
+    function ensureCCReportModal_() {
+      var modal = document.getElementById('ccReportModal');
+      if (modal) return modal;
+      modal = document.createElement('div');
+      modal.id = 'ccReportModal';
+      modal.style.cssText = 'position:fixed; inset:0; z-index:10050; background:rgba(15,23,42,0.6); display:flex; align-items:center; justify-content:center; padding:16px;';
+      modal.innerHTML =
+        '<div style="background:var(--surface-card, #fff); color:var(--ink, #0f172a); border-radius:8px; width:100%; max-width:600px; max-height:94vh; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.3); overflow:hidden;">' +
+          '<div style="display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--border, #e2e8f0);">' +
+            '<div><div style="font-weight:700; font-size:15px;">Laporan WhatsApp</div><div style="font-size:12px; color:var(--ink-muted, #64748b);">Data dari Command Center yang sudah dimuat</div></div>' +
+            '<button type="button" onclick="closeCCImageReport_()" aria-label="Tutup" style="background:none; border:none; font-size:22px; line-height:1; cursor:pointer; color:var(--ink-muted, #64748b);">&times;</button>' +
+          '</div>' +
+          '<div style="padding:12px 18px; border-bottom:1px solid var(--border, #e2e8f0); display:grid; grid-template-columns:1fr 1fr; gap:10px 12px; font-size:13px;">' +
+            '<div style="grid-column:span 2;"><label for="ccrScope" style="' + CCR_LABEL_CSS_ + '">CAKUPAN</label>' +
+              '<select id="ccrScope" onchange="regenerateCCReport_()" style="' + CCR_INPUT_CSS_ + '"></select></div>' +
+            '<div><span style="' + CCR_LABEL_CSS_ + '">FORMAT</span>' +
+              '<label style="margin-right:14px; cursor:pointer;"><input type="radio" name="ccrFormat" value="image" onchange="regenerateCCReport_()"> Gambar</label>' +
+              '<label style="cursor:pointer;"><input type="radio" name="ccrFormat" value="text" onchange="regenerateCCReport_()"> Teks saja</label></div>' +
+            '<div><span style="' + CCR_LABEL_CSS_ + '">LAMPIRAN</span>' +
+              '<label style="cursor:pointer;"><input type="checkbox" id="ccrAging" onchange="regenerateCCReport_()"> Dokumen open terlama</label></div>' +
+            '<div style="grid-column:span 2;"><label for="ccrRecipient" style="' + CCR_LABEL_CSS_ + '">PENERIMA</label>' +
+              '<div style="display:flex; gap:8px;"><select id="ccrRecipient" onchange="onCCRecipientChange_()" style="' + CCR_INPUT_CSS_ + ' flex:1;"></select>' +
+              '<button type="button" class="btn btn-secondary" onclick="toggleCCRecipMgr_()" style="white-space:nowrap;">Kelola</button></div></div>' +
+            '<div id="ccrRecipMgr" style="grid-column:span 2; display:none; border:1px solid var(--border, #e2e8f0); border-radius:6px; padding:10px; font-size:12px;">' +
+              '<div style="display:flex; gap:8px; margin-bottom:8px;">' +
+                '<input id="ccrRecipName" type="text" placeholder="Nama (mis. PM Proyek 0154)" maxlength="40" style="' + CCR_INPUT_CSS_ + ' flex:1.2;">' +
+                '<input id="ccrRecipPhone" type="tel" placeholder="0812xxxxxxx" maxlength="20" style="' + CCR_INPUT_CSS_ + ' flex:1;">' +
+                '<button type="button" class="btn btn-primary" onclick="addCCRecipient_()">Tambah</button>' +
+              '</div>' +
+              '<div id="ccrRecipList"></div>' +
+              '<div style="color:var(--ink-muted, #64748b); margin-top:8px; line-height:1.45;">Tersimpan di perangkat ini saja. Grup WhatsApp tidak bisa dituju lewat link, jadi untuk grup pilih "Pilih sendiri di WhatsApp".</div>' +
+            '</div>' +
+          '</div>' +
+          '<div id="ccReportPreview" style="flex:1; overflow:auto; padding:14px; background:var(--surface-subtle, #f1f5f9); text-align:center;"></div>' +
+          '<div style="display:flex; flex-wrap:wrap; gap:8px; padding:14px 18px; border-top:1px solid var(--border, #e2e8f0);">' +
+            '<button type="button" class="btn btn-primary" onclick="shareCCImageReport_()" style="flex:1 1 100%; display:inline-flex; align-items:center; justify-content:center; gap:8px; background:#16a34a; border-color:#16a34a;">' +
+              '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>' +
+              '<span id="ccrSendLabel">Kirim ke WhatsApp</span></button>' +
+            '<button type="button" class="btn btn-secondary" id="ccrBtnDownload" onclick="downloadCCImageReport_()" style="flex:1;">Unduh Gambar</button>' +
+            '<button type="button" class="btn btn-secondary" id="ccReportCopyBtn" onclick="copyCCImageReport_()" style="flex:1;">Salin Gambar</button>' +
+            '<button type="button" class="btn btn-secondary" onclick="regenerateCCReport_()" style="flex:1;">Buat Ulang</button>' +
+          '</div>' +
+        '</div>';
+      modal.addEventListener('click', function (e) { if (e.target === modal) closeCCImageReport_(); });
+      document.body.appendChild(modal);
+      return modal;
+    }
+
+    /** scopeCode kosong: semua proyek sesuai filter. Diisi kode proyek: laporan satu proyek. */
+    function openCCImageReport_(scopeCode) {
       if (!ccCache_ || !ccCache_.projects) {
         showToast('Data Command Center belum dimuat. Tunggu sebentar atau klik Refresh Data.', 'error');
         return;
       }
-      var modal = document.getElementById('ccReportModal');
-      if (!modal) {
-        modal = document.createElement('div');
-        modal.id = 'ccReportModal';
-        modal.style.cssText = 'position:fixed; inset:0; z-index:10050; background:rgba(15,23,42,0.6); display:flex; align-items:center; justify-content:center; padding:16px;';
-        modal.innerHTML =
-          '<div style="background:var(--surface-card, #fff); color:var(--ink, #0f172a); border-radius:16px; width:100%; max-width:560px; max-height:94vh; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.3); overflow:hidden;">' +
-            '<div style="display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--border, #e2e8f0);">' +
-              '<div><div style="font-weight:800; font-size:15px;">Laporan Gambar</div><div style="font-size:12px; color:var(--ink-muted, #64748b);">Mengikuti filter Command Center yang sedang aktif</div></div>' +
-              '<button type="button" onclick="closeCCImageReport_()" aria-label="Tutup" style="background:none; border:none; font-size:22px; line-height:1; cursor:pointer; color:var(--ink-muted, #64748b);">&times;</button>' +
-            '</div>' +
-            '<div id="ccReportPreview" style="flex:1; overflow:auto; padding:14px; background:var(--surface-subtle, #f1f5f9); text-align:center;"></div>' +
-            '<div style="display:flex; flex-wrap:wrap; gap:8px; padding:14px 18px; border-top:1px solid var(--border, #e2e8f0);">' +
-              '<button type="button" class="btn btn-primary" onclick="shareCCImageReport_()" style="flex:1 1 100%; display:inline-flex; align-items:center; justify-content:center; gap:8px; background:#16a34a; border-color:#16a34a;">' +
-                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>' +
-                '<span>Kirim ke WhatsApp</span></button>' +
-              '<button type="button" class="btn btn-secondary" onclick="downloadCCImageReport_()" style="flex:1;">Unduh Gambar</button>' +
-              '<button type="button" class="btn btn-secondary" id="ccReportCopyBtn" onclick="copyCCImageReport_()" style="flex:1;">Salin Gambar</button>' +
-              '<button type="button" class="btn btn-secondary" onclick="openCCImageReport_()" style="flex:1;">Buat Ulang</button>' +
-            '</div>' +
-          '</div>';
-        modal.addEventListener('click', function (e) { if (e.target === modal) closeCCImageReport_(); });
-        document.body.appendChild(modal);
-      }
+      loadCCReportPrefs_();
+      ccReportOpts_.scope = scopeCode ? String(scopeCode) : '';
+      var modal = ensureCCReportModal_();
+
+      var sel = document.getElementById('ccrScope');
+      var filtNote = (ccDisciplineFilter_ || ccProjectSearch_) ? ' (sesuai filter aktif)' : '';
+      var projs = ccCache_.projects.slice().sort(function (a, b) { return String(a.code).localeCompare(String(b.code)); });
+      sel.innerHTML = '<option value="">Semua proyek' + esc(filtNote) + '</option>' + projs.map(function (p) {
+        return '<option value="' + esc(p.code) + '">' + esc(p.code) + (p.name ? ' · ' + esc(p.name) : '') + '</option>';
+      }).join('');
+      sel.value = ccReportOpts_.scope;
+
+      var radios = document.getElementsByName('ccrFormat');
+      for (var i = 0; i < radios.length; i++) radios[i].checked = (radios[i].value === ccReportOpts_.format);
+      document.getElementById('ccrAging').checked = !!ccReportOpts_.aging;
+      document.getElementById('ccrRecipMgr').style.display = 'none';
+      renderCCRecipients_();
+
       modal.style.display = 'flex';
+      regenerateCCReport_();
+    }
+
+    function readCCReportControls_() {
+      var sel = document.getElementById('ccrScope');
+      if (sel) ccReportOpts_.scope = sel.value;
+      var radios = document.getElementsByName('ccrFormat');
+      for (var i = 0; i < radios.length; i++) if (radios[i].checked) ccReportOpts_.format = radios[i].value;
+      var ag = document.getElementById('ccrAging');
+      if (ag) ccReportOpts_.aging = ag.checked;
+      saveCCReportPrefs_();
+    }
+
+    /** Gambar canvas; jika logo lintas domain mengunci canvas, gambar ulang tanpa logo. */
+    function renderCCReportPage_(drawFn, logo, d) {
+      var cv = drawFn(logo, d), url;
+      try { url = cv.toDataURL('image/png'); }
+      catch (taintErr) { cv = drawFn(null, d); url = cv.toDataURL('image/png'); }
+      return { cv: cv, url: url };
+    }
+
+    function regenerateCCReport_() {
+      readCCReportControls_();
+      updateCCReportButtons_();
       var prev = document.getElementById('ccReportPreview');
+      if (!prev) return;
+      var token = ++ccReportToken_;
+      ccReportPages_ = [];
+      ccReportExpected_ = 0;
+
+      var d;
+      try {
+        d = buildCCReportData_();
+        ccReportSummaryText_ = buildCCReportText_(d, false);
+        ccReportFullText_ = buildCCReportText_(d, true);
+      } catch (err) {
+        prev.innerHTML = '<div class="msg" style="color:#dc2626;">Gagal menyusun laporan: ' + esc(err.message || String(err)) + '</div>';
+        return;
+      }
+
+      var agingNote = (ccReportOpts_.aging && !d.agingAvailable)
+        ? '<div style="text-align:left; font-size:12px; color:#b45309; background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:8px 10px; margin-bottom:10px;">Daftar dokumen open terlama belum tersedia. Server (Sync.gs) perlu diperbarui lalu data Command Center dimuat ulang.</div>'
+        : '';
+
+      if (ccReportOpts_.format === 'text') {
+        prev.innerHTML = agingNote + '<pre style="text-align:left; white-space:pre-wrap; word-break:break-word; font-family:inherit; font-size:13px; line-height:1.55; background:var(--surface-card, #fff); color:inherit; border:1px solid var(--border, #e2e8f0); border-radius:6px; padding:14px; margin:0;">' + esc(ccReportFullText_) + '</pre>';
+        return;
+      }
+
       prev.innerHTML = '<div class="loading-row"><span class="spinner dark"></span>Menyusun laporan...</div>';
-      ccReportBlob_ = null;
       loadCCReportLogo_(function (logo) {
+        if (token !== ccReportToken_) return;  // opsi sudah diganti lagi
         try {
-          var cv = drawCCReportCanvas_(logo), dataUrl;
-          try {
-            dataUrl = cv.toDataURL('image/png');
-          } catch (taintErr) {
-            // Logo dari domain lain membuat canvas terkunci: gambar ulang tanpa logo
-            cv = drawCCReportCanvas_(null);
-            dataUrl = cv.toDataURL('image/png');
-          }
-          var img = new Image();
-          img.alt = 'Pratinjau laporan';
-          img.style.cssText = 'width:100%; height:auto; border-radius:10px; box-shadow:0 4px 14px rgba(0,0,0,0.12);';
-          img.src = dataUrl;
-          prev.innerHTML = '';
-          prev.appendChild(img);
-          cv.toBlob(function (b) { ccReportBlob_ = b; }, 'image/png');
+          var pages = [{ fn: drawCCReportCanvas_, name: d.base + '.png' }];
+          if (ccReportOpts_.aging && d.agingAvailable) pages.push({ fn: drawCCAgingCanvas_, name: d.base + '-dokumen-open.png' });
+          ccReportExpected_ = pages.length;
+          prev.innerHTML = agingNote;
+          pages.forEach(function (pg, i) {
+            var r = renderCCReportPage_(pg.fn, logo, d);
+            if (pages.length > 1) {
+              var cap = document.createElement('div');
+              cap.style.cssText = 'font-size:11px; font-weight:600; color:var(--ink-muted, #64748b); text-align:left; margin:' + (i ? '14px' : '0') + ' 0 6px;';
+              cap.textContent = 'HALAMAN ' + (i + 1) + (i ? ' · DOKUMEN OPEN TERLAMA' : ' · RINGKASAN');
+              prev.appendChild(cap);
+            }
+            var img = new Image();
+            img.alt = 'Pratinjau laporan halaman ' + (i + 1);
+            img.style.cssText = 'width:100%; height:auto; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,0.10); display:block;';
+            img.src = r.url;
+            prev.appendChild(img);
+            r.cv.toBlob(function (b) {
+              if (token !== ccReportToken_) return;
+              ccReportPages_[i] = { blob: b, name: pg.name };
+            }, 'image/png');
+          });
         } catch (err) {
           prev.innerHTML = '<div class="msg" style="color:#dc2626;">Gagal menyusun laporan: ' + esc(err.message || String(err)) + '</div>';
         }
@@ -14566,53 +15033,90 @@ function exportCCDetailCSV_() {
     }
 
     function ccReportReady_() {
-      if (!ccReportBlob_) { showToast('Laporan masih disiapkan, coba lagi sebentar.', 'error'); return false; }
-      return true;
+      var ok = ccReportExpected_ > 0 && ccReportPages_.length === ccReportExpected_ &&
+        ccReportPages_.every(function (p) { return p && p.blob; });
+      if (!ok) showToast('Laporan masih disiapkan, coba lagi sebentar.', 'error');
+      return ok;
     }
 
     function downloadCCImageReport_() {
       if (!ccReportReady_()) return;
-      var url = URL.createObjectURL(ccReportBlob_);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = ccReportFileName_;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      ccReportPages_.forEach(function (pg, i) {
+        setTimeout(function () {
+          var url = URL.createObjectURL(pg.blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = pg.name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        }, i * 400);
+      });
     }
 
-    /** HP: menu bagikan (pilih WhatsApp) dengan gambar terlampir. Komputer: unduh gambar lalu buka WhatsApp dengan teks ringkasan. */
+    function openCCWaChat_(phone, text) {
+      window.open('https://wa.me/' + (phone || '') + '?text=' + encodeURIComponent(text), '_blank');
+    }
+
+    /**
+     * Teks saja: buka chat WA (ke penerima tersimpan bila dipilih) dengan teks laporan.
+     * Gambar tanpa penerima: menu bagikan HP dengan gambar terlampir; di komputer unduh + buka WA.
+     * Gambar dengan penerima: link WA tidak bisa membawa gambar, jadi gambar diunduh lalu chat penerima dibuka.
+     */
     function shareCCImageReport_() {
+      var phone = ccReportOpts_.recipient;
+      if (ccReportOpts_.format === 'text') {
+        if (!ccReportFullText_) { showToast('Laporan masih disiapkan, coba lagi sebentar.', 'error'); return; }
+        openCCWaChat_(phone, ccReportFullText_);
+        return;
+      }
       if (!ccReportReady_()) return;
-      var file = null;
-      try { file = new File([ccReportBlob_], ccReportFileName_, { type: 'image/png' }); } catch (e) { file = null; }
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: 'Laporan Status QA/QC', text: ccReportSummaryText_ })
+      if (phone) {
+        fallbackShareCCReport_(phone);
+        return;
+      }
+      var files = [];
+      try {
+        files = ccReportPages_.map(function (pg) { return new File([pg.blob], pg.name, { type: 'image/png' }); });
+      } catch (e) { files = []; }
+      if (files.length && navigator.canShare && navigator.canShare({ files: files })) {
+        navigator.share({ files: files, title: 'Laporan Status QA/QC', text: ccReportSummaryText_ })
           .catch(function (err) {
             if (err && err.name === 'AbortError') return;
-            fallbackShareCCReport_();
+            fallbackShareCCReport_('');
           });
         return;
       }
-      fallbackShareCCReport_();
+      fallbackShareCCReport_('');
     }
 
-    function fallbackShareCCReport_() {
+    function fallbackShareCCReport_(phone) {
       downloadCCImageReport_();
-      showToast('Gambar sudah diunduh. Lampirkan gambar tersebut di chat WhatsApp yang terbuka.', 'success');
-      window.open('https://wa.me/?text=' + encodeURIComponent(ccReportSummaryText_), '_blank');
+      var n = ccReportPages_.length;
+      showToast((n > 1 ? n + ' gambar' : 'Gambar') + ' sudah diunduh. Lampirkan di chat WhatsApp yang terbuka.', 'success');
+      openCCWaChat_(phone, ccReportSummaryText_);
     }
 
     /** Salin ke clipboard untuk ditempel (Ctrl+V) di WhatsApp Web/Desktop. */
     function copyCCImageReport_() {
+      if (ccReportOpts_.format === 'text') {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) { showToast('Browser ini tidak mendukung salin teks.', 'error'); return; }
+        navigator.clipboard.writeText(ccReportFullText_)
+          .then(function () { showToast('Teks laporan disalin. Tempel di chat WhatsApp.', 'success'); })
+          .catch(function () { showToast('Gagal menyalin teks di browser ini.', 'error'); });
+        return;
+      }
       if (!ccReportReady_()) return;
       if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
         showToast('Browser ini tidak mendukung salin gambar. Gunakan "Unduh Gambar".', 'error');
         return;
       }
-      navigator.clipboard.write([new ClipboardItem({ 'image/png': ccReportBlob_ })])
-        .then(function () { showToast('Gambar disalin. Tempel (Ctrl+V) di chat WhatsApp.', 'success'); })
+      var multi = ccReportPages_.length > 1;
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': ccReportPages_[0].blob })])
+        .then(function () {
+          showToast(multi ? 'Halaman 1 disalin. Halaman 2 gunakan "Unduh Gambar".' : 'Gambar disalin. Tempel (Ctrl+V) di chat WhatsApp.', 'success');
+        })
         .catch(function () { showToast('Gagal menyalin gambar di browser ini. Gunakan "Unduh Gambar".', 'error'); });
     }
 
