@@ -2264,7 +2264,7 @@ body {
 @media (max-width: 640px) {
   .form-row { grid-template-columns: 1fr !important; gap: 12px !important; }
   .form-group label { font-size: 13px !important; font-weight: 700 !important; }
-  input, select, textarea { padding: 12px 14px !important; border-radius: 10px !important; }
+  input:not([type="radio"]):not([type="checkbox"]):not([type="color"]):not([type="range"]), select, textarea { padding: 12px 14px !important; border-radius: 10px !important; }
   textarea { min-height: 90px !important; }
   .file-drop { padding: 20px 14px !important; }
   #submitBtn, #srSubmitBtn, #nfiSubmitBtn {
@@ -5012,6 +5012,77 @@ html, body, button, a, input, select, textarea, .sidebar-item, .fab-item, .mobil
   table { width: 100% !important; border-collapse: collapse !important; font-size: 10pt !important; }
   th, td { border: 1px solid #cbd5e1 !important; padding: 5px 7px !important; }
   tr { page-break-inside: avoid; }
+}
+
+/* ═══ MOBILE & iOS FIX PASS (Command Center + Laporan WhatsApp) ═══ */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.cc-card-footer { flex-wrap: wrap; gap: 6px 10px; }
+.cc-card-footer .cc-pic-badge { flex: 1 1 100%; min-width: 0; }
+.cc-card-footer .cc-pic-badge span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-card-footer > div:last-child { margin-left: auto; }
+.cc-chart-head { gap: 8px; }
+.cc-project-card { min-width: 0; }
+@media (max-width: 700px) { .cc-projects-grid { grid-template-columns: minmax(0, 1fr) !important; } }
+#calChartsContainer, #ncrChartsContainer { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)) !important; }
+
+@media (max-width: 640px) {
+  .app-header .brand { flex: 1 1 100%; min-width: 0; max-width: 100%; }
+  .app-header .brand .brand-text { min-width: 0; overflow: hidden; }
+  .app-header .brand .company,
+  .app-header .brand .system-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cc-toolbar-left { min-width: 0 !important; flex: 1 1 100%; }
+  .cc-search-box { min-width: 0; max-width: none; flex: 1 1 100%; }
+  #ccProjectSearchInput, #calSearchInput, #ncrSearchInput { padding-left: 34px !important; }
+  .cc-project-card .cc-mini-stats { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 2px !important; padding: 6px 2px !important; }
+  .cc-project-card .cc-mini-val { font-size: 12.5px; }
+  .cc-project-card .cc-mini-lbl { font-size: 8.5px; letter-spacing: 0; }
+  #panelCalibration, #panelNcr { padding: 0 0 24px !important; }
+  .modal-box { max-height: 90dvh !important; }
+}
+@media (max-width: 768px) {
+  #previewModal .modal-box.preview-modal-box { height: 94dvh !important; max-height: 94dvh !important; }
+}
+
+/* Modal Laporan WhatsApp */
+.ccr-overlay { position: fixed; inset: 0; z-index: 10050; background: rgba(15,23,42,0.6); display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+.ccr-sheet { background: var(--surface-card, #fff); color: var(--ink, #0f172a); border-radius: 8px; width: 100%; max-width: 600px; max-height: 94vh; max-height: calc(100dvh - 32px); display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,0.3); overflow: hidden; }
+.ccr-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 18px; border-bottom: 1px solid var(--border, #e2e8f0); flex-shrink: 0; }
+.ccr-title { font-weight: 700; font-size: 15px; }
+.ccr-sub { font-size: 12px; color: var(--ink-muted, #64748b); }
+.ccr-close { flex-shrink: 0; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; border-radius: 6px; font-size: 24px; line-height: 1; cursor: pointer; color: var(--ink-muted, #64748b); }
+.ccr-body { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.ccr-controls { padding: 12px 18px; border-bottom: 1px solid var(--border, #e2e8f0); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; font-size: 13px; }
+.ccr-full { grid-column: 1 / -1; }
+.ccr-label { display: block; font-size: 11px; font-weight: 600; color: var(--ink-muted, #64748b); margin-bottom: 4px; letter-spacing: 0.02em; }
+.ccr-input { width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid var(--border, #cbd5e1); border-radius: 6px; font-size: 13px; background: var(--surface-card, #fff); color: inherit; box-sizing: border-box; }
+.ccr-choices { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.ccr-choice { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; min-height: 28px; }
+.ccr-choice input { margin: 0; width: 16px; height: 16px; flex-shrink: 0; }
+.ccr-recip-row { display: flex; gap: 8px; }
+.ccr-recip-row select { flex: 1 1 auto; }
+.ccr-btn-sm { white-space: nowrap; flex-shrink: 0; }
+.ccr-mgr { border: 1px solid var(--border, #e2e8f0); border-radius: 6px; padding: 10px; font-size: 12px; }
+.ccr-recip-add { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.ccr-recip-add .ccr-in-name { flex: 1 1 160px; }
+.ccr-recip-add .ccr-in-phone { flex: 1 1 120px; }
+.ccr-note { color: var(--ink-muted, #64748b); margin-top: 8px; line-height: 1.45; }
+.ccr-preview { padding: 14px; background: var(--surface-subtle, #f1f5f9); text-align: center; min-height: 160px; }
+.ccr-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 18px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border, #e2e8f0); background: var(--surface-card, #fff); flex-shrink: 0; }
+.ccr-actions .ccr-send { grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #16a34a; border-color: #16a34a; }
+.ccr-actions .ccr-act { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 6px; padding-right: 6px; }
+body.ccr-open { overflow: hidden; }
+body.ccr-open #mobileFabContainer, body.ccr-open #aiChatBtn, body.ccr-open #aiChatPanel, body.ccr-open #scrollTopBtn { display: none !important; }
+@media (max-width: 640px) {
+  .ccr-overlay { align-items: flex-end; padding: max(8px, env(safe-area-inset-top)) 0 0; }
+  .ccr-sheet { max-width: none; border-radius: 8px 8px 0 0; max-height: calc(100vh - 8px); max-height: calc(100dvh - max(8px, env(safe-area-inset-top))); }
+  .ccr-controls { padding: 12px 14px; }
+  .ccr-actions { padding-left: 14px; padding-right: 14px; }
+  .ccr-preview { padding: 10px; }
+  #ccReportModal .ccr-input { padding: 10px 12px !important; border-radius: 6px !important; }
+  #ccReportModal .btn { min-height: 44px !important; padding: 10px 8px !important; font-size: 13.5px !important; border-radius: 6px; }
+}
+@media (max-width: 380px) {
+  .ccr-controls { grid-template-columns: minmax(0, 1fr); }
 }
 
 </style>
@@ -9040,7 +9111,7 @@ function renderCalibrationCharts_(summaryRes) {
         cutout: '70%',
         plugins: {
           legend: {
-            position: 'right',
+            position: (window.innerWidth < 640 ? 'bottom' : 'right'),
             labels: {
               boxWidth: 10,
               boxHeight: 10,
@@ -14866,57 +14937,62 @@ function exportCCDetailCSV_() {
       }
       var dl = document.getElementById('ccrBtnDownload');
       if (dl) dl.style.display = isText ? 'none' : '';
+      var acts = dl ? dl.parentNode : null;
+      if (acts) acts.style.gridTemplateColumns = isText ? 'repeat(2, minmax(0, 1fr))' : '';
       var cp = document.getElementById('ccReportCopyBtn');
-      if (cp) cp.textContent = isText ? 'Salin Teks' : 'Salin Gambar';
+      if (cp) cp.textContent = isText ? 'Salin Teks' : 'Salin';
     }
-
-    var CCR_INPUT_CSS_ = 'width:100%; padding:7px 9px; border:1px solid var(--border, #cbd5e1); border-radius:6px; font-size:13px; background:var(--surface-card, #fff); color:inherit; box-sizing:border-box;';
-    var CCR_LABEL_CSS_ = 'display:block; font-size:11px; font-weight:600; color:var(--ink-muted, #64748b); margin-bottom:4px; letter-spacing:0.02em;';
 
     function ensureCCReportModal_() {
       var modal = document.getElementById('ccReportModal');
       if (modal) return modal;
       modal = document.createElement('div');
       modal.id = 'ccReportModal';
-      modal.style.cssText = 'position:fixed; inset:0; z-index:10050; background:rgba(15,23,42,0.6); display:flex; align-items:center; justify-content:center; padding:16px;';
+      modal.className = 'ccr-overlay';
+      modal.style.display = 'none';
       modal.innerHTML =
-        '<div style="background:var(--surface-card, #fff); color:var(--ink, #0f172a); border-radius:8px; width:100%; max-width:600px; max-height:94vh; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.3); overflow:hidden;">' +
-          '<div style="display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--border, #e2e8f0);">' +
-            '<div><div style="font-weight:700; font-size:15px;">Laporan WhatsApp</div><div style="font-size:12px; color:var(--ink-muted, #64748b);">Data dari Command Center yang sudah dimuat</div></div>' +
-            '<button type="button" onclick="closeCCImageReport_()" aria-label="Tutup" style="background:none; border:none; font-size:22px; line-height:1; cursor:pointer; color:var(--ink-muted, #64748b);">&times;</button>' +
+        '<div class="ccr-sheet" role="dialog" aria-modal="true" aria-labelledby="ccrTitle">' +
+          '<div class="ccr-head">' +
+            '<div style="min-width:0;"><div id="ccrTitle" class="ccr-title">Laporan WhatsApp</div><div class="ccr-sub">Data dari Command Center yang sudah dimuat</div></div>' +
+            '<button type="button" class="ccr-close" onclick="closeCCImageReport_()" aria-label="Tutup">&times;</button>' +
           '</div>' +
-          '<div style="padding:12px 18px; border-bottom:1px solid var(--border, #e2e8f0); display:grid; grid-template-columns:1fr 1fr; gap:10px 12px; font-size:13px;">' +
-            '<div style="grid-column:span 2;"><label for="ccrScope" style="' + CCR_LABEL_CSS_ + '">CAKUPAN</label>' +
-              '<select id="ccrScope" onchange="regenerateCCReport_()" style="' + CCR_INPUT_CSS_ + '"></select></div>' +
-            '<div><span style="' + CCR_LABEL_CSS_ + '">FORMAT</span>' +
-              '<label style="margin-right:14px; cursor:pointer;"><input type="radio" name="ccrFormat" value="image" onchange="regenerateCCReport_()"> Gambar</label>' +
-              '<label style="cursor:pointer;"><input type="radio" name="ccrFormat" value="text" onchange="regenerateCCReport_()"> Teks saja</label></div>' +
-            '<div><span style="' + CCR_LABEL_CSS_ + '">LAMPIRAN</span>' +
-              '<label style="cursor:pointer;"><input type="checkbox" id="ccrAging" onchange="regenerateCCReport_()"> Dokumen open terlama</label></div>' +
-            '<div style="grid-column:span 2;"><label for="ccrRecipient" style="' + CCR_LABEL_CSS_ + '">PENERIMA</label>' +
-              '<div style="display:flex; gap:8px;"><select id="ccrRecipient" onchange="onCCRecipientChange_()" style="' + CCR_INPUT_CSS_ + ' flex:1;"></select>' +
-              '<button type="button" class="btn btn-secondary" onclick="toggleCCRecipMgr_()" style="white-space:nowrap;">Kelola</button></div></div>' +
-            '<div id="ccrRecipMgr" style="grid-column:span 2; display:none; border:1px solid var(--border, #e2e8f0); border-radius:6px; padding:10px; font-size:12px;">' +
-              '<div style="display:flex; gap:8px; margin-bottom:8px;">' +
-                '<input id="ccrRecipName" type="text" placeholder="Nama (mis. PM Proyek 0154)" maxlength="40" style="' + CCR_INPUT_CSS_ + ' flex:1.2;">' +
-                '<input id="ccrRecipPhone" type="tel" placeholder="0812xxxxxxx" maxlength="20" style="' + CCR_INPUT_CSS_ + ' flex:1;">' +
-                '<button type="button" class="btn btn-primary" onclick="addCCRecipient_()">Tambah</button>' +
+          '<div class="ccr-body" id="ccrBody">' +
+            '<div class="ccr-controls">' +
+              '<div class="ccr-full"><label for="ccrScope" class="ccr-label">CAKUPAN</label>' +
+                '<select id="ccrScope" class="ccr-input" onchange="regenerateCCReport_()"></select></div>' +
+              '<div><span class="ccr-label">FORMAT</span><div class="ccr-choices">' +
+                '<label class="ccr-choice"><input type="radio" name="ccrFormat" value="image" onchange="regenerateCCReport_()"> Gambar</label>' +
+                '<label class="ccr-choice"><input type="radio" name="ccrFormat" value="text" onchange="regenerateCCReport_()"> Teks saja</label></div></div>' +
+              '<div><span class="ccr-label">LAMPIRAN</span>' +
+                '<label class="ccr-choice"><input type="checkbox" id="ccrAging" onchange="regenerateCCReport_()"> Dokumen open terlama</label></div>' +
+              '<div class="ccr-full"><label for="ccrRecipient" class="ccr-label">PENERIMA</label>' +
+                '<div class="ccr-recip-row"><select id="ccrRecipient" class="ccr-input" onchange="onCCRecipientChange_()"></select>' +
+                '<button type="button" class="btn btn-secondary ccr-btn-sm" onclick="toggleCCRecipMgr_()">Kelola</button></div></div>' +
+              '<div id="ccrRecipMgr" class="ccr-full ccr-mgr" style="display:none;">' +
+                '<div class="ccr-recip-add">' +
+                  '<input id="ccrRecipName" class="ccr-input ccr-in-name" type="text" placeholder="Nama (mis. PM Proyek 0154)" maxlength="40" autocomplete="off">' +
+                  '<input id="ccrRecipPhone" class="ccr-input ccr-in-phone" type="tel" inputmode="tel" placeholder="0812xxxxxxx" maxlength="20" autocomplete="off">' +
+                  '<button type="button" class="btn btn-primary ccr-btn-sm" onclick="addCCRecipient_()">Tambah</button>' +
+                '</div>' +
+                '<div id="ccrRecipList"></div>' +
+                '<div class="ccr-note">Tersimpan di perangkat ini saja. Grup WhatsApp tidak bisa dituju lewat link, jadi untuk grup pilih "Pilih sendiri di WhatsApp".</div>' +
               '</div>' +
-              '<div id="ccrRecipList"></div>' +
-              '<div style="color:var(--ink-muted, #64748b); margin-top:8px; line-height:1.45;">Tersimpan di perangkat ini saja. Grup WhatsApp tidak bisa dituju lewat link, jadi untuk grup pilih "Pilih sendiri di WhatsApp".</div>' +
             '</div>' +
+            '<div id="ccReportPreview" class="ccr-preview"></div>' +
           '</div>' +
-          '<div id="ccReportPreview" style="flex:1; overflow:auto; padding:14px; background:var(--surface-subtle, #f1f5f9); text-align:center;"></div>' +
-          '<div style="display:flex; flex-wrap:wrap; gap:8px; padding:14px 18px; border-top:1px solid var(--border, #e2e8f0);">' +
-            '<button type="button" class="btn btn-primary" onclick="shareCCImageReport_()" style="flex:1 1 100%; display:inline-flex; align-items:center; justify-content:center; gap:8px; background:#16a34a; border-color:#16a34a;">' +
+          '<div class="ccr-actions">' +
+            '<button type="button" class="btn btn-primary ccr-send" onclick="shareCCImageReport_()">' +
               '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>' +
               '<span id="ccrSendLabel">Kirim ke WhatsApp</span></button>' +
-            '<button type="button" class="btn btn-secondary" id="ccrBtnDownload" onclick="downloadCCImageReport_()" style="flex:1;">Unduh Gambar</button>' +
-            '<button type="button" class="btn btn-secondary" id="ccReportCopyBtn" onclick="copyCCImageReport_()" style="flex:1;">Salin Gambar</button>' +
-            '<button type="button" class="btn btn-secondary" onclick="regenerateCCReport_()" style="flex:1;">Buat Ulang</button>' +
+            '<button type="button" class="btn btn-secondary ccr-act" id="ccrBtnDownload" onclick="downloadCCImageReport_()">Unduh</button>' +
+            '<button type="button" class="btn btn-secondary ccr-act" id="ccReportCopyBtn" onclick="copyCCImageReport_()">Salin</button>' +
+            '<button type="button" class="btn btn-secondary ccr-act" onclick="regenerateCCReport_()">Buat Ulang</button>' +
           '</div>' +
         '</div>';
       modal.addEventListener('click', function (e) { if (e.target === modal) closeCCImageReport_(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modal.style.display !== 'none') closeCCImageReport_();
+      });
       document.body.appendChild(modal);
       return modal;
     }
@@ -14946,6 +15022,9 @@ function exportCCDetailCSV_() {
       renderCCRecipients_();
 
       modal.style.display = 'flex';
+      document.body.classList.add('ccr-open');
+      var body = document.getElementById('ccrBody');
+      if (body) body.scrollTop = 0;
       regenerateCCReport_();
     }
 
@@ -15030,6 +15109,20 @@ function exportCCDetailCSV_() {
     function closeCCImageReport_() {
       var m = document.getElementById('ccReportModal');
       if (m) m.style.display = 'none';
+      document.body.classList.remove('ccr-open');
+    }
+
+    /** File gambar laporan untuk Web Share API; kosong bila perangkat tidak mendukung berbagi file. */
+    function ccReportShareFiles_() {
+      var files = [];
+      try {
+        files = ccReportPages_.map(function (pg) { return new File([pg.blob], pg.name, { type: 'image/png' }); });
+      } catch (e) { return []; }
+      return (files.length && navigator.canShare && navigator.canShare({ files: files })) ? files : [];
+    }
+
+    function isIOSDevice_() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
 
     function ccReportReady_() {
@@ -15041,6 +15134,14 @@ function exportCCDetailCSV_() {
 
     function downloadCCImageReport_() {
       if (!ccReportReady_()) return;
+      if (isIOSDevice_()) {
+        var iosFiles = ccReportShareFiles_();
+        if (iosFiles.length) {
+          navigator.share({ files: iosFiles, title: 'Laporan Status QA/QC' }).catch(function () {});
+          showToast('Pilih "Simpan Gambar" di menu bagikan.', 'success');
+          return;
+        }
+      }
       ccReportPages_.forEach(function (pg, i) {
         setTimeout(function () {
           var url = URL.createObjectURL(pg.blob);
@@ -15061,8 +15162,8 @@ function exportCCDetailCSV_() {
 
     /**
      * Teks saja: buka chat WA (ke penerima tersimpan bila dipilih) dengan teks laporan.
-     * Gambar tanpa penerima: menu bagikan HP dengan gambar terlampir; di komputer unduh + buka WA.
-     * Gambar dengan penerima: link WA tidak bisa membawa gambar, jadi gambar diunduh lalu chat penerima dibuka.
+     * Gambar di HP: menu bagikan dengan gambar terlampir (penerima dipilih di WhatsApp).
+     * Gambar di komputer: gambar diunduh lalu chat WA dibuka (ke penerima tersimpan bila dipilih).
      */
     function shareCCImageReport_() {
       var phone = ccReportOpts_.recipient;
@@ -15072,23 +15173,17 @@ function exportCCDetailCSV_() {
         return;
       }
       if (!ccReportReady_()) return;
-      if (phone) {
-        fallbackShareCCReport_(phone);
-        return;
-      }
-      var files = [];
-      try {
-        files = ccReportPages_.map(function (pg) { return new File([pg.blob], pg.name, { type: 'image/png' }); });
-      } catch (e) { files = []; }
-      if (files.length && navigator.canShare && navigator.canShare({ files: files })) {
+      var files = ccReportShareFiles_();
+      if (files.length) {
+        if (phone) showToast('Pilih WhatsApp lalu chat ' + (ccRecipientName_(phone) || ('+' + phone)) + '.', 'success');
         navigator.share({ files: files, title: 'Laporan Status QA/QC', text: ccReportSummaryText_ })
           .catch(function (err) {
             if (err && err.name === 'AbortError') return;
-            fallbackShareCCReport_('');
+            fallbackShareCCReport_(phone);
           });
         return;
       }
-      fallbackShareCCReport_('');
+      fallbackShareCCReport_(phone);
     }
 
     function fallbackShareCCReport_(phone) {
@@ -15109,15 +15204,15 @@ function exportCCDetailCSV_() {
       }
       if (!ccReportReady_()) return;
       if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
-        showToast('Browser ini tidak mendukung salin gambar. Gunakan "Unduh Gambar".', 'error');
+        showToast('Browser ini tidak mendukung salin gambar. Gunakan "Unduh".', 'error');
         return;
       }
       var multi = ccReportPages_.length > 1;
       navigator.clipboard.write([new ClipboardItem({ 'image/png': ccReportPages_[0].blob })])
         .then(function () {
-          showToast(multi ? 'Halaman 1 disalin. Halaman 2 gunakan "Unduh Gambar".' : 'Gambar disalin. Tempel (Ctrl+V) di chat WhatsApp.', 'success');
+          showToast(multi ? 'Halaman 1 disalin. Halaman 2 gunakan "Unduh".' : 'Gambar disalin. Tempel (Ctrl+V) di chat WhatsApp.', 'success');
         })
-        .catch(function () { showToast('Gagal menyalin gambar di browser ini. Gunakan "Unduh Gambar".', 'error'); });
+        .catch(function () { showToast('Gagal menyalin gambar di browser ini. Gunakan "Unduh".', 'error'); });
     }
 
     function renderCCStats_(t) {
@@ -15429,13 +15524,13 @@ function exportCCDetailCSV_() {
           maintainAspectRatio: false,
           plugins: {
             legend: {
-              position: 'right',
+              position: (window.innerWidth < 640 ? 'bottom' : 'right'),
               labels: {
                 boxWidth: 10,
                 boxHeight: 10,
                 padding: 5,
                 font: { family: 'Plus Jakarta Sans, sans-serif', size: 10, weight: 600 },
-                color: '#334155'
+                color: (getComputedStyle(document.documentElement).getPropertyValue('--ink-muted') || '').trim() || '#334155'
               }
             },
             tooltip: {
@@ -19316,7 +19411,7 @@ function renderNcrCharts_(summaryRes) {
         cutout: '70%',
         plugins: {
           legend: {
-            position: 'right',
+            position: (window.innerWidth < 640 ? 'bottom' : 'right'),
             labels: {
               boxWidth: 10,
               boxHeight: 10,

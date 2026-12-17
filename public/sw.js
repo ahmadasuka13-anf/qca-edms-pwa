@@ -6,7 +6,7 @@
  *  - API Calls: Direct Network (No caching)
  */
 
-const CACHE_NAME = 'qccms-edms-v12.6-laporan-wa-v2';
+const CACHE_NAME = 'qccms-edms-v12.7-mobile-ios-fix';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
