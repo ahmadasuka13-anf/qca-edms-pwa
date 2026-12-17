@@ -6,7 +6,7 @@
  *  - API Calls: Direct Network (No caching)
  */
 
-const CACHE_NAME = 'qccms-edms-v12.9-form-logo';
+const CACHE_NAME = 'qccms-edms-v13.0-footer-clean';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
