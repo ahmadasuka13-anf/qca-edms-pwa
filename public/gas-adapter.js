@@ -17,8 +17,8 @@
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxHv0P-UIPghtjjUzMiu0Bdi7WqvtNlDmEQmVaOnS1dPQAgdZNZV7piFks72p1GJDz9/exec';
 
     function getDirectGasUrl() {
+      // SEC-17 (Fase 0): override via localStorage dihapus (bisa membelokkan token ke server lain)
       return (window.QC_CONFIG && window.QC_CONFIG.GAS_EXEC_URL)
-        || localStorage.getItem('qc_gas_exec_url')
         || DEFAULT_GAS_URL;
     }
 
@@ -225,7 +225,8 @@
       // ── Kirim ke server ──
       const _doRequest = async (retryCount) => {
         const isUploadAction = action === 'submitDocument' || action === 'submitSiteReportEntry' || action === 'saveNFILogEntry' || action === 'submitCalibration' || action === 'updateDocumentMetadata';
-        const isLongRunningSync = action === 'runSyncAll' || action === 'autoSyncAllProjects' || action === 'syncProjectMaster_' || action === 'setupHourlyTrigger' || action === 'cleanupDuplicateDocumentsInMaster';
+        const isLongRunningSync = action === 'runSyncAll' || action === 'autoSyncAllProjects' || action === 'syncProjectMaster_' || action === 'setupHourlyTrigger' || action === 'cleanupDuplicateDocumentsInMaster' ||
+          action === 'generateFilledForm' || action === 'downloadBlankForm' || action === 'setFormTemplate';
         const isPayloadExceedingVercel = jsonStr.length > 2.5 * 1024 * 1024; // > 2.5 MB
 
         const isLocalDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:';

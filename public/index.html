@@ -5355,6 +5355,7 @@ body.ccr-open #mobileFabContainer, body.ccr-open #aiChatBtn, body.ccr-open #aiCh
             <button class="sidebar-item" id="tabBtnSitereport" onclick="switchTab('sitereport')"><span class="si-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="13" r="1.5" fill="currentColor"/></svg></span><span class="si-label">Inspeksi Lapangan</span></button>
             <button class="sidebar-item" id="tabBtnCalibration" onclick="switchTab('calibration')"><span class="si-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M3.34 19a10 10 0 1 1 17.32 0" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="14" r="2.5" fill="currentColor" stroke="currentColor" stroke-width="1.8"/><path d="m13.5 12.5 3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="4" x2="12" y2="6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="5" y1="11" x2="7" y2="11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="17" y1="11" x2="19" y2="11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="si-label">Kalibrasi Alat</span></button>
             <button class="sidebar-item" id="tabBtnNcr" onclick="switchTab('ncr')"><span class="si-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="8" y="2" width="8" height="4" rx="1" stroke="currentColor" stroke-width="1.8"/><path d="m9 14 2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="9" r="1" fill="currentColor"/></svg></span><span class="si-label">Monitoring NCR</span></button>
+            <button class="sidebar-item" id="tabBtnFormlib" onclick="switchTab('formlib')"><span class="si-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M4 4h6v16H4z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 4h4v16h-4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m15 5 3.6-1 3 15.4-3.6 1z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span class="si-label">Pustaka Form</span></button>
           </div>
         </div>
 
@@ -6427,6 +6428,120 @@ body.ccr-open #mobileFabContainer, body.ccr-open #aiChatBtn, body.ccr-open #aiCh
               </div>
             </div>
 
+            <!-- ===================== PUSTAKA FORM (FormLibrary.gs) ===================== -->
+            <div class="panel" id="panelFormlib" style="padding:10px 16px 40px; width:100%; box-sizing:border-box; display:none;">
+              <style>
+                #panelFormlib, #flGenModal { --fl-navy:#163d78; --fl-accent:#163d78; --fl-tag-bg:#e8eef7; --fl-line:var(--border, #e2e8f0); }
+                :root[data-theme="dark"] #panelFormlib, :root[data-theme="dark"] #flGenModal { --fl-accent:#9db8e8; --fl-tag-bg:rgba(157,184,232,.16); }
+                #panelFormlib .fl-hint { margin:-10px 0 14px; }
+                #panelFormlib .fl-card { background:var(--surface-card, #fff); border:1px solid var(--fl-line); border-radius:8px; padding:14px; box-sizing:border-box; min-width:0; }
+                #panelFormlib .fl-card + .fl-card { margin-top:12px; }
+                #panelFormlib .fl-card-head { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; font-weight:700; color:var(--ink, #0f172a); margin-bottom:10px; text-transform:uppercase; letter-spacing:.03em; }
+                #panelFormlib .fl-count { font-size:12px; font-weight:600; color:var(--ink-muted, #475569); text-transform:none; letter-spacing:0; font-variant-numeric:tabular-nums; }
+                #panelFormlib .fl-toolbar { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
+                #panelFormlib .fl-field { display:flex; flex-direction:column; gap:4px; min-width:0; }
+                #panelFormlib .fl-field label { font-size:11px; font-weight:700; color:var(--ink-muted, #475569); text-transform:uppercase; letter-spacing:.03em; }
+                #panelFormlib .fl-field input, #panelFormlib .fl-field select { font-size:13px; padding:8px 10px; border:1px solid var(--fl-line); border-radius:6px; background:var(--surface-card, #fff); color:var(--ink, #0f172a); width:100%; box-sizing:border-box; min-height:38px; }
+                #panelFormlib .fl-grow { flex:1 1 260px; }
+                #panelFormlib .fl-toolbar .fl-field:not(.fl-grow) { flex:0 1 170px; }
+                #panelFormlib .fl-layout { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:12px; align-items:start; }
+                #panelFormlib .fl-list { display:flex; flex-direction:column; }
+                #panelFormlib .fl-row { display:flex; align-items:center; gap:12px; padding:10px 2px; border-top:1px solid var(--fl-line); }
+                #panelFormlib .fl-row:first-child { border-top:none; }
+                #panelFormlib .fl-row-main { flex:1; min-width:0; }
+                #panelFormlib .fl-code { font-size:12px; font-weight:700; color:var(--fl-accent); font-variant-numeric:tabular-nums; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+                #panelFormlib .fl-title { font-size:13.5px; font-weight:600; color:var(--ink, #0f172a); margin-top:2px; overflow-wrap:anywhere; }
+                #panelFormlib .fl-meta { font-size:11.5px; color:var(--ink-muted, #475569); margin-top:2px; font-variant-numeric:tabular-nums; }
+                #panelFormlib .fl-tag { font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:3px; background:var(--fl-tag-bg); color:var(--fl-accent); }
+                #panelFormlib .fl-row-act { display:flex; gap:6px; flex-shrink:0; }
+                #panelFormlib .fl-btn, #flGenModal .fl-btn { font-size:12px; font-weight:600; padding:7px 11px; border-radius:6px; border:1px solid var(--fl-line, #e2e8f0); background:var(--surface-card, #fff); color:var(--ink, #0f172a); cursor:pointer; white-space:nowrap; min-height:34px; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:5px; touch-action:manipulation; }
+                #panelFormlib .fl-btn:hover, #flGenModal .fl-btn:hover { background:var(--surface-hover, #e2e8f0); }
+                #panelFormlib .fl-btn:disabled, #flGenModal .fl-btn:disabled { opacity:.55; cursor:default; }
+                #panelFormlib .fl-btn-primary, #flGenModal .fl-btn-primary { background:#163d78; border-color:#163d78; color:#fff; }
+                #panelFormlib .fl-btn-primary:hover, #flGenModal .fl-btn-primary:hover { background:#0f2d5a; }
+                #panelFormlib .fl-empty { padding:24px 8px; text-align:center; color:var(--ink-muted, #475569); font-size:13px; }
+                #panelFormlib .fl-kv { display:grid; grid-template-columns:120px minmax(0,1fr); gap:6px 10px; font-size:12.5px; }
+                #panelFormlib .fl-kv dt { color:var(--ink-muted, #475569); font-weight:600; }
+                #panelFormlib .fl-kv dd { margin:0; color:var(--ink, #0f172a); overflow-wrap:anywhere; }
+                #panelFormlib .fl-form-grid { display:flex; flex-direction:column; gap:8px; }
+                #panelFormlib .fl-note { font-size:11.5px; color:var(--ink-muted, #475569); margin-top:8px; line-height:1.45; }
+                #panelFormlib .fl-logs { display:flex; flex-direction:column; gap:8px; max-height:420px; overflow-y:auto; }
+                #panelFormlib .fl-log { border:1px solid var(--fl-line); border-radius:6px; padding:8px 10px; font-size:12px; }
+                #panelFormlib .fl-log b { font-variant-numeric:tabular-nums; }
+                #panelFormlib .fl-log-links { display:flex; gap:10px; margin-top:4px; }
+                #panelFormlib .fl-log-links a { color:var(--fl-accent); font-weight:600; text-decoration:none; }
+                #panelFormlib .fl-setup { border-left:4px solid var(--fl-accent); margin-bottom:12px; }
+                #panelFormlib details.fl-pf summary { font-size:12.5px; font-weight:600; cursor:pointer; color:var(--ink, #0f172a); margin-bottom:8px; }
+                #panelFormlib details.fl-pf:not([open]) summary { margin-bottom:0; }
+                #panelFormlib .fl-setup h3 { margin:0 0 6px; font-size:15px; font-weight:700; color:var(--ink, #0f172a); }
+                #panelFormlib .fl-setup ol { margin:6px 0 10px 18px; padding:0; font-size:13px; line-height:1.55; color:var(--ink, #0f172a); }
+                #panelFormlib .fl-setup-row { display:flex; gap:8px; flex-wrap:wrap; }
+                #panelFormlib .fl-setup-row input { flex:1 1 280px; font-size:13px; padding:8px 10px; border:1px solid var(--fl-line); border-radius:6px; min-height:38px; box-sizing:border-box; background:var(--surface-card, #fff); color:var(--ink, #0f172a); }
+                #panelFormlib .fl-err { color:#b91c1c; font-size:12.5px; font-weight:600; margin-top:8px; }
+                #panelFormlib .fl-logos { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+                #panelFormlib .fl-logo-label { font-size:11px; font-weight:700; color:var(--ink-muted, #475569); text-transform:uppercase; letter-spacing:.03em; margin-bottom:4px; }
+                #panelFormlib .fl-logo-box { height:64px; border:1px dashed var(--fl-line); border-radius:6px; display:flex; align-items:center; justify-content:center; background:#fff; overflow:hidden; padding:6px; box-sizing:border-box; }
+                #panelFormlib .fl-logo-box img { max-width:100%; max-height:100%; object-fit:contain; display:block; }
+                #panelFormlib .fl-logo-box span { font-size:11.5px; color:#64748b; text-align:center; }
+                #panelFormlib .fl-logo-act { display:flex; gap:6px; margin-top:6px; }
+                #panelFormlib .fl-logo-act .fl-btn { flex:1; padding:6px 8px; min-height:32px; }
+                #panelFormlib .fl-admin-line { font-size:12px; color:var(--ink-muted, #475569); margin-top:12px; display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; }
+                #panelFormlib .fl-admin-line a, #panelFormlib .fl-link { color:var(--fl-accent); font-weight:600; cursor:pointer; text-decoration:none; background:none; border:none; padding:0; font-size:12px; }
+                @media (max-width: 1100px) {
+                  #panelFormlib .fl-layout { grid-template-columns:minmax(0,1fr); }
+                  #panelFormlib .fl-side { display:contents; }
+                  #panelFormlib .fl-side-project { order:-1; }
+                  #panelFormlib .fl-side-logs { order:2; }
+                  #panelFormlib .fl-side .fl-card + .fl-card { margin-top:0; }
+                }
+                @media (max-width: 640px) {
+                  #panelFormlib { padding:8px 10px 90px !important; }
+                  #panelFormlib .fl-toolbar .fl-field:not(.fl-grow) { flex:1 1 140px; }
+                  #panelFormlib .fl-row { flex-direction:column; align-items:stretch; gap:8px; }
+                  #panelFormlib .fl-row-act { width:100%; }
+                  #panelFormlib .fl-row-act .fl-btn { flex:1; min-height:40px; }
+                  #panelFormlib .fl-kv { grid-template-columns:minmax(0,1fr); gap:2px; }
+                  #panelFormlib .fl-kv dd { margin-bottom:6px; }
+                  #panelFormlib .fl-field input, #panelFormlib .fl-field select, #panelFormlib .fl-setup-row input { font-size:16px; }
+                }
+              </style>
+              <h2 class="panel-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:8px;color:#163d78;"><path d="M4 4h6v16H4z" fill="currentColor" fill-opacity="0.14"/><path d="M10 4h4v16h-4z"/><path d="m15 5 3.6-1 3 15.4-3.6 1z" fill="currentColor" fill-opacity="0.14"/></svg>
+                Pustaka Form Inspeksi
+              </h2>
+              <p class="hint fl-hint">Form resmi FR-IMS-QCA dari Form Report Civil Inspection. Unduh form kosong, atau buat form baru dengan kepala form terisi dari data proyek.</p>
+
+              <div id="flSetupCard" class="fl-card fl-setup" style="display:none;"></div>
+
+              <div id="flMain">
+                <div class="fl-toolbar">
+                  <div class="fl-field fl-grow"><label for="flSearch">Cari form</label><input id="flSearch" type="search" placeholder="Kode atau nama, mis. C&amp;A-029 atau Sand Cone" oninput="flRenderList_()" autocomplete="off"></div>
+                  <div class="fl-field"><label for="flGroup">Kelompok</label><select id="flGroup" onchange="flRenderList_()"><option value="">Semua</option><option value="Sipil &amp; Arsitektur">Sipil &amp; Arsitektur</option><option value="Umum QA/QC">Umum QA/QC</option><option value="ITP">ITP</option></select></div>
+                  <div class="fl-field"><label for="flOrient">Orientasi PDF</label><select id="flOrient"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
+                </div>
+
+                <div class="fl-layout">
+                  <section class="fl-card">
+                    <div class="fl-card-head"><span>Daftar Form</span><span id="flCount" class="fl-count"></span></div>
+                    <div id="flList" class="fl-list"><div class="fl-empty"><span class="spinner dark"></span> Memuat daftar form...</div></div>
+                  </section>
+                  <aside class="fl-side" id="flSide" style="display:none;">
+                    <section class="fl-card fl-side-project">
+                      <div class="fl-card-head"><span>Proyek &amp; Kepala Form</span></div>
+                      <div class="fl-field" style="margin-bottom:10px;"><label for="flProject">Proyek</label><select id="flProject" onchange="flLoadProfile_()"></select></div>
+                      <div id="flProfile"><div class="fl-empty">Pilih proyek untuk melihat kepala form.</div></div>
+                    </section>
+                    <section class="fl-card fl-side-logs">
+                      <div class="fl-card-head"><span>Form yang Sudah Dibuat</span><span id="flLogCount" class="fl-count"></span></div>
+                      <div id="flLogs" class="fl-logs"><div class="fl-empty">Belum ada.</div></div>
+                    </section>
+                  </aside>
+                </div>
+                <div id="flAdminLine" class="fl-admin-line" style="display:none;"></div>
+              </div>
+            </div>
+            <!-- =================== AKHIR PUSTAKA FORM =================== -->
+
             <div class="panel" id="panelNcr" style="padding:10px 16px 40px; width:100%; box-sizing:border-box; display:none;">
               <h2 class="panel-title">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:8px;color:var(--primary, #163d78);">
@@ -6569,6 +6684,52 @@ body.ccr-open #mobileFabContainer, body.ccr-open #aiChatBtn, body.ccr-open #aiCh
 
   <!-- ===================== MODALS ===================== -->
 <!--  MODAL TAMBAH / EDIT ALAT KALIBRASI -->
+<!-- Modal Pustaka Form: Isi Otomatis -->
+<div class="modal-overlay" id="flGenModal" onclick="if(event.target===this)flCloseGen_()">
+  <style>
+    #flGenModal .modal-box.fl-modal { max-width:560px; border-radius:8px; padding:20px; }
+    #flGenModal .fl-modal-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:14px; }
+    #flGenModal .fl-modal-kicker { font-size:12px; font-weight:700; color:var(--fl-accent, #163d78); font-variant-numeric:tabular-nums; }
+    #flGenModal h3 { margin:2px 0 0; font-size:16px; font-weight:700; color:var(--ink, #0f172a); line-height:1.35; }
+    #flGenModal .fl-x { border:1px solid var(--border, #e2e8f0); background:var(--surface-card, #fff); color:var(--ink, #0f172a); width:36px; height:36px; border-radius:6px; font-size:18px; line-height:1; cursor:pointer; flex-shrink:0; }
+    #flGenModal .fl-field { display:flex; flex-direction:column; gap:4px; margin-bottom:10px; }
+    #flGenModal .fl-field label { font-size:11px; font-weight:700; color:var(--ink-muted, #475569); text-transform:uppercase; letter-spacing:.03em; }
+    #flGenModal .fl-field input { font-size:14px; padding:9px 10px; border:1px solid var(--border, #e2e8f0); border-radius:6px; background:var(--surface-card, #fff); color:var(--ink, #0f172a); width:100%; box-sizing:border-box; min-height:40px; }
+    #flGenModal .fl-two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    #flGenModal .fl-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+    #flGenModal .fl-chip { font-size:12px; font-weight:600; padding:5px 9px; border-radius:4px; border:1px solid var(--fl-accent, #163d78); color:var(--fl-accent, #163d78); background:transparent; cursor:pointer; font-variant-numeric:tabular-nums; }
+    #flGenModal .fl-chip small { font-weight:500; color:var(--ink-muted, #475569); margin-left:4px; }
+    #flGenModal .fl-sub { font-size:11.5px; color:var(--ink-muted, #475569); margin-top:4px; line-height:1.45; }
+    #flGenModal details { border:1px solid var(--border, #e2e8f0); border-radius:6px; padding:8px 10px; margin:4px 0 10px; }
+    #flGenModal summary { font-size:12.5px; font-weight:600; cursor:pointer; color:var(--ink, #0f172a); }
+    #flGenModal details[open] summary { margin-bottom:8px; }
+    #flGenModal .fl-check { display:flex; align-items:center; gap:8px; font-size:13px; margin:6px 0 4px; color:var(--ink, #0f172a); }
+    #flGenModal .fl-check input { width:18px; height:18px; padding:0; }
+    #flGenModal .fl-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; flex-wrap:wrap; }
+    #flGenModal .fl-actions .fl-btn { min-height:40px; padding:8px 16px; font-size:13px; }
+    #flGenModal .fl-result { font-size:13px; line-height:1.55; color:var(--ink, #0f172a); }
+    #flGenModal .fl-result-ok { border-left:4px solid #16a34a; padding:8px 12px; background:rgba(22,163,74,.08); border-radius:4px; margin-bottom:10px; font-weight:600; }
+    #flGenModal .fl-result dl { display:grid; grid-template-columns:150px minmax(0,1fr); gap:4px 10px; margin:0; }
+    #flGenModal .fl-result dt { color:var(--ink-muted, #475569); font-weight:600; }
+    #flGenModal .fl-result dd { margin:0; }
+    #flGenModal .fl-err { color:#b91c1c; font-size:12.5px; font-weight:600; margin-top:6px; }
+    @media (max-width: 640px) {
+      #flGenModal .modal-box.fl-modal { border-radius:12px 12px 0 0 !important; }
+      #flGenModal .fl-two { grid-template-columns:1fr; gap:0; }
+      #flGenModal .fl-field input { font-size:16px; }
+      #flGenModal .fl-actions .fl-btn { flex:1; }
+      #flGenModal .fl-result dl { grid-template-columns:1fr; }
+    }
+  </style>
+  <div class="modal-box fl-modal" role="dialog" aria-modal="true" aria-labelledby="flGenTitle">
+    <div class="fl-modal-head">
+      <div style="min-width:0;"><div class="fl-modal-kicker" id="flGenCode"></div><h3 id="flGenTitle"></h3></div>
+      <button type="button" class="fl-x" onclick="flCloseGen_()" aria-label="Tutup">&times;</button>
+    </div>
+    <div id="flGenBody"></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="calibrationModal">
                 <div class="modal-box" style="max-width:560px;">
                   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -9670,6 +9831,7 @@ function saveCalibrationData(e) {
       if (name === 'calibration') loadCalibrationData();
       if (name === 'users') { loadUserList(); if (typeof loadAuditLog === 'function') loadAuditLog(); }
       if (name === 'ncr') loadNcrData();
+      if (name === 'formlib') loadFormLibrary();
       if (name === 'nfilog') loadNFILog();
       if (name === 'sitereport') { if (!siteReportInitialized) { siteReportInitialized = true; initSiteReportView(); } else loadSiteReportEntries(); }
 }                                          // End block
@@ -20217,6 +20379,586 @@ function calculateNcrSummaryMock_(data) {
 }
 
 
+</script>
+<script>
+/* ===================== PUSTAKA FORM (FormLibrary.gs) ===================== */
+var flState = { loaded: false, loading: false, data: null, forms: [], profile: null, profileFor: '', genIndex: -1, editTemplate: false, editProfile: false, lastPdf: '', lastPdfName: '' };
+var FL_PROFILE_FIELDS = [
+  ['projectTitle', 'Project Title'], ['jobNo', 'Job No'], ['client', 'Client'],
+  ['mainContractor', 'Main Contractor'], ['subContractor', 'Sub-Contractor'], ['location', 'Lokasi default']
+];
+
+function flEsc_(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function flToast_(m, t) { if (typeof showToast === 'function') showToast(m, t || 'success'); else alert(m); }
+function flErrText_(err) { return (err && err.message) ? err.message : String(err || 'Koneksi terputus'); }
+function flVal_(id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
+
+function loadFormLibrary(force) {
+  if (flState.loading) return;
+  if (flState.loaded && !force) { flRenderList_(); return; }
+  flState.loading = true;
+  var list = document.getElementById('flList');
+  if (list) list.innerHTML = '<div class="fl-empty"><span class="spinner dark"></span> Memuat daftar form...</div>';
+  google.script.run.withSuccessHandler(function (res) {
+    flState.loading = false;
+    if (!res || !res.success) { flShowListError_((res && res.message) || 'Gagal memuat Pustaka Form.'); return; }
+    flState.loaded = true;
+    flState.data = res;
+    flState.forms = res.forms || [];
+    flRenderSetup_();
+    flRenderList_();
+    flRenderSide_();
+    flRenderAdminLine_();
+  }).withFailureHandler(function (err) {
+    flState.loading = false;
+    flShowListError_('Gagal memuat Pustaka Form: ' + flErrText_(err));
+  }).getFormLibrary(sessionToken, !!force);
+}
+window.loadFormLibrary = loadFormLibrary;
+
+function flShowListError_(msg) {
+  var list = document.getElementById('flList');
+  if (list) list.innerHTML = '<div class="fl-empty"><div class="fl-err" style="margin-bottom:10px;">' + flEsc_(msg) + '</div><button type="button" class="fl-btn" onclick="loadFormLibrary(true)">Coba lagi</button></div>';
+}
+
+/* ---------- Template (Admin) ---------- */
+function flRenderSetup_() {
+  var d = flState.data || {};
+  var card = document.getElementById('flSetupCard');
+  var main = document.getElementById('flMain');
+  if (!card || !main) return;
+  if (d.configured && !(flState.editTemplate && d.isAdmin)) { card.style.display = 'none'; main.style.display = ''; return; }
+  card.style.display = '';
+  main.style.display = d.configured ? '' : 'none';
+  if (d.isAdmin) {
+    card.innerHTML = '<h3>' + (d.configured ? 'Ganti template form' : 'Atur template form') + '</h3>'
+      + '<div style="font-size:13px;color:var(--ink-muted,#475569);">Pustaka Form membaca workbook <b>Form Report Civil Inspection All Report</b> dari Google Drive. Langkahnya:</div>'
+      + '<ol><li>Unggah file Excel tersebut ke Google Drive akun pemilik Apps Script, atau ke folder yang bisa diakses akun itu.</li>'
+      + '<li>Di Drive, klik kanan file lalu pilih Bagikan &gt; Salin link.</li>'
+      + '<li>Tempel link di bawah, lalu klik Simpan Template. File Excel dikonversi otomatis ke Google Sheets.</li></ol>'
+      + '<div class="fl-setup-row"><input id="flTplInput" type="url" placeholder="https://drive.google.com/file/d/..." autocomplete="off">'
+      + '<button type="button" class="fl-btn fl-btn-primary" id="flTplBtn" onclick="flSaveTemplate_()">Simpan Template</button>'
+      + (d.configured ? '<button type="button" class="fl-btn" onclick="flState.editTemplate=false;flRenderSetup_();">Batal</button>' : '')
+      + '</div>'
+      + (d.templateError ? '<div class="fl-err">' + flEsc_(d.templateError) + '</div>' : '')
+      + '<div id="flTplMsg"></div>';
+  } else {
+    card.innerHTML = '<h3>Pustaka Form belum aktif</h3><div style="font-size:13px;">Template form belum diatur. Hubungi Admin untuk mengaktifkan menu ini.</div>'
+      + (d.templateError ? '<div class="fl-err">' + flEsc_(d.templateError) + '</div>' : '');
+  }
+}
+
+function flSaveTemplate_() {
+  var btn = document.getElementById('flTplBtn');
+  var msg = document.getElementById('flTplMsg');
+  var v = flVal_('flTplInput');
+  if (!v) { msg.innerHTML = '<div class="fl-err">Tempel link file terlebih dahulu.</div>'; return; }
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Memproses...';
+  msg.innerHTML = '<div class="fl-note">Mengonversi dan membaca template. Proses ini bisa sampai 1 menit.</div>';
+  google.script.run.withSuccessHandler(function (res) {
+    btn.disabled = false;
+    btn.textContent = 'Simpan Template';
+    if (!res || !res.success) { msg.innerHTML = '<div class="fl-err">' + flEsc_((res && res.message) || 'Gagal menyimpan template.') + '</div>'; return; }
+    flToast_(res.message, 'success');
+    flState.editTemplate = false;
+    flState.loaded = false;
+    loadFormLibrary(true);
+  }).withFailureHandler(function (err) {
+    btn.disabled = false;
+    btn.textContent = 'Simpan Template';
+    msg.innerHTML = '<div class="fl-err">Gagal: ' + flEsc_(flErrText_(err)) + '</div>';
+  }).setFormTemplate(sessionToken, v);
+}
+
+function flRenderAdminLine_() {
+  var d = flState.data || {};
+  var line = document.getElementById('flAdminLine');
+  if (!line) return;
+  if (!d.isAdmin || !d.configured) { line.style.display = 'none'; return; }
+  line.style.display = '';
+  line.innerHTML = '<span>Template: <b>' + flEsc_(d.templateName || '-') + '</b></span>'
+    + (d.templateUrl ? '<a href="' + flEsc_(d.templateUrl) + '" target="_blank" rel="noopener">Buka template</a>' : '')
+    + '<button type="button" class="fl-link" onclick="flState.editTemplate=true;flRenderSetup_();window.scrollTo({top:0,behavior:\'smooth\'});">Ganti template</button>'
+    + '<button type="button" class="fl-link" onclick="loadFormLibrary(true)">Muat ulang daftar</button>'
+    + '<span>Posisi sel kepala form bisa dikoreksi lewat tab FormMap di template (kolom SheetName, Field, Cell).</span>';
+}
+
+/* ---------- Daftar form ---------- */
+function flRenderList_() {
+  var box = document.getElementById('flList');
+  if (!box || !flState.loaded) return;
+  var d = flState.data || {};
+  var q = flVal_('flSearch').toLowerCase().replace(/&/g, '');
+  var g = flVal_('flGroup');
+  var html = '', shown = 0;
+  flState.forms.forEach(function (f, i) {
+    if (g && f.group !== g) return;
+    if (q) {
+      var hay = (f.code + ' ' + f.title + ' ' + f.sheetName + ' ' + (f.variant || '')).toLowerCase().replace(/&/g, '');
+      if (hay.indexOf(q) === -1) return;
+    }
+    shown++;
+    var meta = (f.rev !== '' || f.revDate) ? '<div class="fl-meta">Rev. ' + flEsc_(f.rev === '' ? '-' : f.rev) + (f.revDate ? ' &middot; ' + flEsc_(f.revDate) : '') + '</div>' : '';
+    html += '<div class="fl-row"><div class="fl-row-main">'
+      + '<div class="fl-code">' + flEsc_(f.code) + (f.variant ? '<span class="fl-tag">' + flEsc_(f.variant) + '</span>' : '') + '</div>'
+      + '<div class="fl-title">' + flEsc_(f.title) + '</div>' + meta + '</div>'
+      + '<div class="fl-row-act">'
+      + '<button type="button" class="fl-btn" onclick="flDownload_(' + i + ',\'pdf\',this)" title="Unduh form kosong (PDF)">PDF</button>'
+      + '<button type="button" class="fl-btn" onclick="flDownload_(' + i + ',\'xlsx\',this)" title="Unduh form kosong (Excel)">Excel</button>'
+      + ((d.canGenerate && f.canFill) ? '<button type="button" class="fl-btn fl-btn-primary" onclick="flOpenGenerate_(' + i + ')" title="Buat form dengan kepala terisi otomatis">Isi Otomatis</button>' : '')
+      + '</div></div>';
+  });
+  box.innerHTML = html || '<div class="fl-empty">Tidak ada form yang cocok dengan pencarian.</div>';
+  var cnt = document.getElementById('flCount');
+  if (cnt) cnt.textContent = shown === flState.forms.length ? (shown + ' form') : (shown + ' dari ' + flState.forms.length + ' form');
+}
+
+function flDownload_(i, fmt, btn) {
+  var f = flState.forms[i];
+  if (!f || !btn) return;
+  var label = btn.textContent;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner dark"></span>';
+  google.script.run.withSuccessHandler(function (res) {
+    btn.disabled = false;
+    btn.textContent = label;
+    if (!res || !res.success) { flToast_((res && res.message) || 'Gagal mengunduh form.', 'error'); return; }
+    flSaveB64_(res.base64, res.fileName, res.mimeType);
+  }).withFailureHandler(function (err) {
+    btn.disabled = false;
+    btn.textContent = label;
+    flToast_('Gagal: ' + flErrText_(err), 'error');
+  }).downloadBlankForm(sessionToken, f.sheetName, fmt, flVal_('flOrient') || 'portrait');
+}
+
+function flSaveB64_(b64, name, mime) {
+  if (!b64) return;
+  var bin = atob(b64), arr = new Uint8Array(bin.length);
+  for (var k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+  var blob = new Blob([arr], { type: mime || 'application/octet-stream' });
+  var anchorSave = function () {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  };
+  var ios = (typeof isIOSDevice_ === 'function') ? isIOSDevice_() : /iPad|iPhone|iPod/.test(navigator.userAgent);
+  if (ios && navigator.canShare && typeof File === 'function') {
+    try {
+      var file = new File([blob], name, { type: blob.type });
+      if (navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: name }).catch(function (e) { if (!e || e.name !== 'AbortError') anchorSave(); });
+        return;
+      }
+    } catch (e) { /* lanjut unduh biasa */ }
+  }
+  anchorSave();
+}
+
+/* ---------- Proyek & profil kepala form ---------- */
+function flRenderSide_() {
+  var d = flState.data || {};
+  var side = document.getElementById('flSide');
+  if (!side) return;
+  if (!d.canGenerate || !d.configured) { side.style.display = 'none'; return; }
+  side.style.display = '';
+  var sel = document.getElementById('flProject');
+  var keep = sel.value;
+  if (!keep) {
+    try { keep = localStorage.getItem('qccms_fl_project') || ''; } catch (e) { keep = ''; }
+    if (!keep && typeof globalProjectFilter !== 'undefined' && globalProjectFilter) keep = globalProjectFilter;
+  }
+  var opts = '<option value="">Pilih proyek</option>';
+  var found = false;
+  (d.projects || []).forEach(function (p) {
+    if (String(p.code) === String(keep)) found = true;
+    opts += '<option value="' + flEsc_(p.code) + '">' + flEsc_(p.code + ' - ' + p.name) + '</option>';
+  });
+  sel.innerHTML = opts;
+  if (found) { sel.value = keep; if (flState.profileFor !== keep || !flState.profile) flLoadProfile_(); }
+}
+
+function flLoadProfile_() {
+  var code = flVal_('flProject');
+  try { localStorage.setItem('qccms_fl_project', code); } catch (e) { /* abaikan */ }
+  flState.profile = null;
+  flState.profileFor = code;
+  flState.editProfile = false;
+  var box = document.getElementById('flProfile');
+  var logs = document.getElementById('flLogs');
+  var lc = document.getElementById('flLogCount');
+  if (lc) lc.textContent = '';
+  if (!code) {
+    box.innerHTML = '<div class="fl-empty">Pilih proyek untuk melihat kepala form.</div>';
+    logs.innerHTML = '<div class="fl-empty">Belum ada.</div>';
+    return;
+  }
+  box.innerHTML = '<div class="fl-empty"><span class="spinner dark"></span> Memuat profil proyek...</div>';
+  logs.innerHTML = '';
+  google.script.run.withSuccessHandler(function (res) {
+    if (flState.profileFor !== code) return;
+    if (!res || !res.success) { box.innerHTML = '<div class="fl-err">' + flEsc_((res && res.message) || 'Gagal memuat profil.') + '</div>'; return; }
+    flState.profile = res;
+    flRenderProfile_();
+    flRenderLogs_();
+  }).withFailureHandler(function (err) {
+    if (flState.profileFor !== code) return;
+    box.innerHTML = '<div class="fl-err">Gagal: ' + flEsc_(flErrText_(err)) + '</div>';
+  }).getFormProfile(sessionToken, code);
+}
+
+function flRenderProfile_() {
+  var box = document.getElementById('flProfile');
+  var p = flState.profile;
+  if (!box || !p) return;
+  var pr = p.profile || {};
+  var editing = p.canEditProfile && (flState.editProfile || p.isNewProfile);
+  var html = '';
+  if (editing) {
+    html += '<div class="fl-form-grid">';
+    FL_PROFILE_FIELDS.forEach(function (f) {
+      html += '<div class="fl-field"><label for="flPf_' + f[0] + '">' + flEsc_(f[1]) + '</label><input id="flPf_' + f[0] + '" value="' + flEsc_(pr[f[0]] || '') + '" maxlength="' + (f[0] === 'jobNo' ? 80 : 200) + '" autocomplete="off"></div>';
+    });
+    html += '</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">'
+      + '<button type="button" class="fl-btn fl-btn-primary" id="flPfSave" onclick="flSaveProfile_()">Simpan Profil</button>'
+      + (!p.isNewProfile ? '<button type="button" class="fl-btn" onclick="flState.editProfile=false;flRenderProfile_();">Batal</button>' : '')
+      + '</div>';
+    if (p.isNewProfile) html += '<div class="fl-note">Profil proyek ini belum disimpan. Nilai awal diambil dari data proyek. Lengkapi lalu klik Simpan Profil agar dipakai di setiap form.</div>';
+  } else {
+    var missing = FL_PROFILE_FIELDS.filter(function (f) { return f[0] !== 'location' && !pr[f[0]]; }).length;
+    html += '<details class="fl-pf"' + (window.innerWidth > 1100 ? ' open' : '') + '><summary>Kepala form' + (missing ? ' (' + missing + ' kolom kosong)' : ' lengkap') + '</summary><dl class="fl-kv">';
+    FL_PROFILE_FIELDS.forEach(function (f) {
+      html += '<dt>' + flEsc_(f[1]) + '</dt><dd>' + (pr[f[0]] ? flEsc_(pr[f[0]]) : '<span style="color:var(--ink-muted,#475569);">-</span>') + '</dd>';
+    });
+    html += '</dl></details>';
+    if (p.canEditProfile) html += '<div style="margin-top:10px;"><button type="button" class="fl-btn" onclick="flState.editProfile=true;flRenderProfile_();">Ubah Profil</button></div>';
+    if (pr.updatedAt) html += '<div class="fl-note">Diperbarui ' + flEsc_(pr.updatedAt) + (pr.updatedBy ? ' oleh ' + flEsc_(pr.updatedBy) : '') + '.</div>';
+    else html += '<div class="fl-note">Profil belum disimpan. Hubungi QC Engineer atau Admin untuk melengkapinya.</div>';
+  }
+  html += '<div id="flLogoWrap">' + flLogoBlockHtml_() + '</div>';
+  var rc = p.registerCount || {};
+  html += '<div class="fl-note">Register Command Center proyek ini: ' + (rc.itr || 0) + ' nomor ITR, ' + (rc.nfi || 0) + ' nomor NFI. Dipakai untuk saran nomor laporan.</div>';
+  box.innerHTML = html;
+}
+
+function flSaveProfile_() {
+  var p = flState.profile;
+  if (!p) return;
+  var payload = { projectCode: p.projectCode };
+  FL_PROFILE_FIELDS.forEach(function (f) { payload[f[0]] = flVal_('flPf_' + f[0]); });
+  var btn = document.getElementById('flPfSave');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Menyimpan...';
+  google.script.run.withSuccessHandler(function (res) {
+    btn.disabled = false;
+    btn.textContent = 'Simpan Profil';
+    if (!res || !res.success) { flToast_((res && res.message) || 'Gagal menyimpan profil.', 'error'); return; }
+    flToast_(res.message, 'success');
+    flLoadProfile_();
+  }).withFailureHandler(function (err) {
+    btn.disabled = false;
+    btn.textContent = 'Simpan Profil';
+    flToast_('Gagal: ' + flErrText_(err), 'error');
+  }).saveFormProfile(sessionToken, payload);
+}
+
+function flRenderLogs_() {
+  var box = document.getElementById('flLogs');
+  var p = flState.profile;
+  if (!box || !p) return;
+  var logs = p.logs || [];
+  var lc = document.getElementById('flLogCount');
+  if (lc) lc.textContent = logs.length ? (logs.length + (logs.length >= 30 ? '+' : '') + ' form') : '';
+  if (!logs.length) { box.innerHTML = '<div class="fl-empty">Belum ada form yang dibuat untuk proyek ini.</div>'; return; }
+  box.innerHTML = logs.map(function (l) {
+    return '<div class="fl-log"><div><b>' + flEsc_(l.reportNo || '(tanpa nomor)') + '</b> &middot; ' + flEsc_(l.formCode) + '</div>'
+      + '<div>' + flEsc_(l.formTitle) + (l.location ? ' &middot; ' + flEsc_(l.location) : '') + '</div>'
+      + '<div class="fl-meta">' + flEsc_(l.createdAt) + (l.createdBy ? ' &middot; ' + flEsc_(l.createdBy) : '') + '</div>'
+      + '<div class="fl-log-links">'
+      + (l.fileUrl ? '<a href="' + flEsc_(l.fileUrl) + '" target="_blank" rel="noopener">Buka Sheets</a>' : '')
+      + (l.pdfUrl ? '<a href="' + flEsc_(l.pdfUrl) + '" target="_blank" rel="noopener">Buka PDF</a>' : '')
+      + '</div></div>';
+  }).join('');
+}
+
+/* ---------- Logo client / konsultan ---------- */
+var FL_LOGO_LABEL = { client: 'Logo Client', consultant: 'Logo Konsultan' };
+
+function flLogoBlockHtml_() {
+  var p = flState.profile;
+  if (!p) return '';
+  var lg = p.logos || {};
+  var html = '<div class="fl-logos">';
+  ['client', 'consultant'].forEach(function (k) {
+    var info = lg[k];
+    var busy = flState.logoBusy === k;
+    html += '<div class="fl-logo"><div class="fl-logo-label">' + FL_LOGO_LABEL[k] + '</div><div class="fl-logo-box">'
+      + (busy ? '<span><span class="spinner dark"></span></span>'
+        : (info && info.dataUrl ? '<img src="' + flEsc_(info.dataUrl) + '" alt="' + FL_LOGO_LABEL[k] + '">'
+          : '<span>' + (info && info.missing ? 'File logo tidak ditemukan' : 'Belum ada') + '</span>'))
+      + '</div>';
+    if (p.canEditProfile) {
+      html += '<div class="fl-logo-act"><button type="button" class="fl-btn"' + (flState.logoBusy ? ' disabled' : '') + ' onclick="flPickLogo_(\'' + k + '\')">' + (info ? 'Ganti' : 'Unggah') + '</button>'
+        + (info ? '<button type="button" class="fl-btn"' + (flState.logoBusy ? ' disabled' : '') + ' onclick="flRemoveLogo_(\'' + k + '\')">Hapus</button>' : '')
+        + '</div>';
+    }
+    html += '</div>';
+  });
+  html += '</div>';
+  if (p.canEditProfile) html += '<div class="fl-note">Logo dipasang di kanan atas form hasil Isi Otomatis. Gunakan PNG berlatar transparan atau putih.</div>';
+  return html;
+}
+
+function flRenderLogos_() {
+  var w = document.getElementById('flLogoWrap');
+  if (w) w.innerHTML = flLogoBlockHtml_();
+}
+
+function flPickLogo_(kind) {
+  flState.logoKind = kind;
+  var inp = document.getElementById('flLogoFile');
+  if (!inp) {
+    inp = document.createElement('input');
+    inp.type = 'file'; inp.id = 'flLogoFile'; inp.accept = 'image/png,image/jpeg'; inp.style.display = 'none';
+    inp.addEventListener('change', function () { flLogoChosen_(inp); });
+    document.body.appendChild(inp);
+  }
+  inp.value = '';
+  inp.click();
+}
+
+function flLogoChosen_(inp) {
+  var file = inp.files && inp.files[0];
+  var kind = flState.logoKind;
+  if (!file || !kind) return;
+  if (!/^image\/(png|jpeg)$/.test(file.type)) { flToast_('Gunakan file PNG atau JPG.', 'error'); return; }
+  if (file.size > 10 * 1024 * 1024) { flToast_('Ukuran file maksimal 10 MB.', 'error'); return; }
+  var reader = new FileReader();
+  reader.onerror = function () { flToast_('File tidak bisa dibaca.', 'error'); };
+  reader.onload = function () {
+    var img = new Image();
+    img.onerror = function () { flToast_('Gambar tidak bisa dibuka.', 'error'); };
+    img.onload = function () {
+      var scale = Math.min(1, 600 / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+      var w = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+      var h = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+      var cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      var ctx = cv.getContext('2d');
+      var png = file.type === 'image/png';
+      if (!png) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); }
+      ctx.drawImage(img, 0, 0, w, h);
+      var mime = png ? 'image/png' : 'image/jpeg';
+      var data = cv.toDataURL(mime, 0.9).split(',')[1];
+      flUploadLogo_(kind, data, mime);
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function flUploadLogo_(kind, base64, mime) {
+  var p = flState.profile;
+  if (!p) return;
+  flState.logoBusy = kind;
+  flRenderLogos_();
+  google.script.run.withSuccessHandler(function (res) {
+    flState.logoBusy = '';
+    if (!res || !res.success) { flRenderLogos_(); flToast_((res && res.message) || 'Gagal menyimpan logo.', 'error'); return; }
+    flToast_(res.message, 'success');
+    flRefreshLogos_();
+  }).withFailureHandler(function (err) {
+    flState.logoBusy = '';
+    flRenderLogos_();
+    flToast_('Gagal: ' + flErrText_(err), 'error');
+  }).uploadFormLogo(sessionToken, { projectCode: p.projectCode, kind: kind, base64: base64, mimeType: mime });
+}
+
+function flRemoveLogo_(kind) {
+  var p = flState.profile;
+  if (!p || !confirm('Hapus ' + FL_LOGO_LABEL[kind] + ' untuk proyek ' + p.projectCode + '?')) return;
+  flState.logoBusy = kind;
+  flRenderLogos_();
+  google.script.run.withSuccessHandler(function (res) {
+    flState.logoBusy = '';
+    if (!res || !res.success) { flRenderLogos_(); flToast_((res && res.message) || 'Gagal menghapus logo.', 'error'); return; }
+    flToast_(res.message, 'success');
+    flRefreshLogos_();
+  }).withFailureHandler(function (err) {
+    flState.logoBusy = '';
+    flRenderLogos_();
+    flToast_('Gagal: ' + flErrText_(err), 'error');
+  }).removeFormLogo(sessionToken, p.projectCode, kind);
+}
+
+/* Muat ulang logo tanpa mengganggu isian profil yang sedang diketik. */
+function flRefreshLogos_() {
+  var code = flState.profileFor;
+  if (!code) return;
+  google.script.run.withSuccessHandler(function (res) {
+    if (!res || !res.success || flState.profileFor !== code || !flState.profile) return;
+    flState.profile.logos = res.logos;
+    if (flState.profile.isNewProfile && !res.isNewProfile) { flState.profile.isNewProfile = false; flState.editProfile = true; }
+    flRenderLogos_();
+  }).withFailureHandler(function () { flRenderLogos_(); }).getFormProfile(sessionToken, code);
+}
+
+/* ---------- Isi Otomatis (modal) ---------- */
+function flOpenGenerate_(i) {
+  var f = flState.forms[i];
+  if (!f) return;
+  var code = flVal_('flProject');
+  if (!code || !flState.profile || flState.profileFor !== code) {
+    flToast_('Pilih proyek di bagian Proyek & Kepala Form terlebih dahulu.', 'error');
+    var sel = document.getElementById('flProject');
+    if (sel) { try { sel.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* abaikan */ } sel.focus(); }
+    return;
+  }
+  flState.genIndex = i;
+  flState.lastPdf = '';
+  document.getElementById('flGenCode').textContent = f.code + (f.variant ? ' (' + f.variant + ')' : '');
+  document.getElementById('flGenTitle').textContent = f.title;
+  flRenderGenForm_();
+  document.getElementById('flGenModal').classList.add('show');
+}
+
+function flCloseGen_() {
+  var m = document.getElementById('flGenModal');
+  if (m) m.classList.remove('show');
+  flState.lastPdf = '';
+  flState.lastPdfName = '';
+}
+
+function flTodayIso_() {
+  var d = new Date();
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+
+function flRenderGenForm_() {
+  var f = flState.forms[flState.genIndex];
+  var p = flState.profile;
+  var pr = p.profile || {};
+  var sg = p.suggestions || {};
+  var sugg = f.kind === 'nfi' ? (sg.nfi || []) : (f.kind === 'itr' ? (sg.itr || []) : []);
+  var html = '<div class="fl-sub" style="margin:-6px 0 12px;">Proyek <b>' + flEsc_(p.projectCode) + '</b>' + (pr.projectTitle ? ' &middot; ' + flEsc_(pr.projectTitle) : '') + '</div>';
+  html += '<div class="fl-field"><label for="flGenNo">' + (f.kind === 'nfi' ? 'No. NFI / Ref. No' : 'Report No') + '</label>'
+    + '<input id="flGenNo" value="' + flEsc_(sugg.length ? sugg[0].next : '') + '" maxlength="80" autocomplete="off">';
+  if (sugg.length) {
+    html += '<div class="fl-chips">' + sugg.map(function (s) {
+      return '<button type="button" class="fl-chip" data-v="' + flEsc_(s.next) + '" onclick="document.getElementById(\'flGenNo\').value=this.getAttribute(\'data-v\')">' + flEsc_(s.next) + '<small>' + s.count + ' nomor</small></button>';
+    }).join('') + '</div><div class="fl-sub">Saran nomor berikutnya dihitung dari register Command Center dan form yang sudah dibuat di menu ini. Periksa sebelum dipakai.</div>';
+  } else {
+    html += '<div class="fl-sub">' + (f.kind === 'none' ? 'Isi nomor secara manual.' : 'Belum ada nomor di register proyek ini. Isi nomor secara manual.') + '</div>';
+  }
+  html += '</div>';
+  html += '<div class="fl-two"><div class="fl-field"><label for="flGenDate">Tanggal</label><input id="flGenDate" type="date" value="' + flTodayIso_() + '"></div>'
+    + '<div class="fl-field"><label for="flGenLoc">Lokasi</label><input id="flGenLoc" value="' + flEsc_(pr.location || '') + '" maxlength="200" autocomplete="off"></div></div>';
+  html += '<details><summary>Ubah kepala form untuk form ini saja</summary>';
+  FL_PROFILE_FIELDS.forEach(function (fd) {
+    if (fd[0] === 'location') return;
+    html += '<div class="fl-field"><label for="flGenOv_' + fd[0] + '">' + flEsc_(fd[1]) + '</label><input id="flGenOv_' + fd[0] + '" value="' + flEsc_(pr[fd[0]] || '') + '" maxlength="200" autocomplete="off"></div>';
+  });
+  html += '<div class="fl-sub">Perubahan di sini hanya berlaku untuk form ini dan tidak mengubah profil proyek.</div></details>';
+  var lgs = p.logos || {};
+  var lgNames = [];
+  if (lgs.client && lgs.client.dataUrl) lgNames.push('client');
+  if (lgs.consultant && lgs.consultant.dataUrl) lgNames.push('konsultan');
+  if (lgNames.length) html += '<label class="fl-check"><input type="checkbox" id="flGenLogo" checked> Pasang logo ' + lgNames.join(' dan ') + ' di kanan atas</label>';
+  else html += '<div class="fl-sub" style="margin:4px 0;">Proyek ini belum punya logo client atau konsultan, jadi form hanya memakai logo ASUKA.</div>';
+  html += '<label class="fl-check"><input type="checkbox" id="flGenPdf" checked> Buat PDF sekaligus (orientasi ' + (flVal_('flOrient') === 'landscape' ? 'landscape' : 'portrait') + ')</label>';
+  html += '<div id="flGenMsg"></div>';
+  html += '<div class="fl-actions"><button type="button" class="fl-btn" onclick="flCloseGen_()">Batal</button>'
+    + '<button type="button" class="fl-btn fl-btn-primary" id="flGenBtn" onclick="flSubmitGen_(false)">Buat Form</button></div>';
+  document.getElementById('flGenBody').innerHTML = html;
+}
+
+function flSubmitGen_(allowDup) {
+  var f = flState.forms[flState.genIndex];
+  var p = flState.profile;
+  if (!f || !p) return;
+  var overrides = {};
+  FL_PROFILE_FIELDS.forEach(function (fd) {
+    if (fd[0] === 'location') return;
+    overrides[fd[0]] = flVal_('flGenOv_' + fd[0]);
+  });
+  var pdfBox = document.getElementById('flGenPdf');
+  var logoBox = document.getElementById('flGenLogo');
+  var payload = {
+    projectCode: p.projectCode, sheetName: f.sheetName, reportNo: flVal_('flGenNo'),
+    date: flVal_('flGenDate'), location: flVal_('flGenLoc'), overrides: overrides,
+    withPdf: !!(pdfBox && pdfBox.checked), orientation: flVal_('flOrient') || 'portrait',
+    withLogo: !!(logoBox && logoBox.checked),
+    allowDuplicate: !!allowDup
+  };
+  if (!payload.reportNo && f.kind !== 'none' && !allowDup) {
+    if (!confirm('Nomor laporan masih kosong. Tetap buat form tanpa nomor?')) return;
+  }
+  var btn = document.getElementById('flGenBtn');
+  var msg = document.getElementById('flGenMsg');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Membuat form...';
+  msg.innerHTML = '<div class="fl-sub">Menyalin form dan mengisi kepala form. Biasanya 10 sampai 30 detik.</div>';
+  google.script.run.withSuccessHandler(function (res) {
+    btn.disabled = false;
+    btn.textContent = 'Buat Form';
+    if (!res) { msg.innerHTML = '<div class="fl-err">Tidak ada respons dari server.</div>'; return; }
+    if (!res.success && res.duplicate) {
+      if (confirm(res.message + '\n\nTetap buat form dengan nomor ini?')) { flSubmitGen_(true); return; }
+      msg.innerHTML = '<div class="fl-err">' + flEsc_(res.message) + ' Ganti nomor lalu coba lagi.</div>';
+      return;
+    }
+    if (!res.success) { msg.innerHTML = '<div class="fl-err">' + flEsc_(res.message || 'Gagal membuat form.') + '</div>'; return; }
+    flRenderGenResult_(res);
+    flRefreshLogsQuiet_();
+  }).withFailureHandler(function (err) {
+    btn.disabled = false;
+    btn.textContent = 'Buat Form';
+    msg.innerHTML = '<div class="fl-err">Gagal: ' + flEsc_(flErrText_(err)) + '</div>';
+  }).generateFilledForm(sessionToken, payload);
+}
+
+function flRenderGenResult_(res) {
+  flState.lastPdf = res.pdfBase64 || '';
+  flState.lastPdfName = res.pdfName || 'form.pdf';
+  var p = flState.profile || {};
+  var html = '<div class="fl-result"><div class="fl-result-ok">Form berhasil dibuat dan disimpan di folder Form Reports / ' + flEsc_(p.projectCode || '') + '.</div><dl>'
+    + '<dt>Nama file</dt><dd>' + flEsc_(res.fileName) + '</dd>'
+    + '<dt>Terisi otomatis</dt><dd>' + ((res.filled || []).length ? flEsc_(res.filled.join(', ')) : '-') + '</dd>';
+  if ((res.emptyValue || []).length) html += '<dt>Belum ada data</dt><dd>' + flEsc_(res.emptyValue.join(', ')) + '. Lengkapi di profil proyek.</dd>';
+  if ((res.notFound || []).length) html += '<dt>Tidak ada di form ini</dt><dd>' + flEsc_(res.notFound.join(', ')) + '</dd>';
+  if ((res.logos || []).length) html += '<dt>Logo dipasang</dt><dd>' + flEsc_(res.logos.join(', ')) + '</dd>';
+  if (res.logoNote) html += '<dt>Catatan logo</dt><dd>' + flEsc_(res.logoNote) + '</dd>';
+  html += '</dl></div><div class="fl-actions">'
+    + '<a class="fl-btn" href="' + flEsc_(res.fileUrl) + '" target="_blank" rel="noopener">Buka di Google Sheets</a>'
+    + (flState.lastPdf ? '<button type="button" class="fl-btn" onclick="flSaveB64_(flState.lastPdf, flState.lastPdfName, \'application/pdf\')">Unduh PDF</button>'
+      : (res.pdfUrl ? '<a class="fl-btn" href="' + flEsc_(res.pdfUrl) + '" target="_blank" rel="noopener">Buka PDF</a>' : ''))
+    + '<button type="button" class="fl-btn fl-btn-primary" onclick="flCloseGen_()">Selesai</button></div>';
+  document.getElementById('flGenBody').innerHTML = html;
+}
+
+function flRefreshLogsQuiet_() {
+  var code = flState.profileFor;
+  if (!code) return;
+  google.script.run.withSuccessHandler(function (res) {
+    if (!res || !res.success || flState.profileFor !== code) return;
+    flState.profile = res;
+    flRenderLogs_();
+  }).withFailureHandler(function () { /* abaikan */ }).getFormProfile(sessionToken, code);
+}
+
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') {
+    var m = document.getElementById('flGenModal');
+    if (m && m.classList.contains('show')) flCloseGen_();
+  }
+});
+/* =================== AKHIR PUSTAKA FORM =================== */
 </script>
 </body>
 </html>
