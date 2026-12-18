@@ -6,7 +6,7 @@
  *  - API Calls: Direct Network (No caching)
  */
 
-const CACHE_NAME = 'qccms-edms-v13.0-footer-clean';
+const CACHE_NAME = 'qccms-edms-v13.1-cc-toolbar';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
