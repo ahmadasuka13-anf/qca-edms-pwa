@@ -687,6 +687,15 @@ body {
       border-color: var(--ink) !important;
       font-weight: 700;
     }
+    .cc-detail-tab.active-rejected {
+      background: var(--rejected-bg) !important;
+      color: var(--rejected-text) !important;
+      border-color: var(--rejected-text) !important;
+      box-shadow: 0 0 0 1px var(--rejected-text);
+      font-weight: 700;
+    }
+    .cc-tab-dot.dot-rejected { background: #dc2626; }
+    .badge-rejected-tab { background: rgba(220, 38, 38, 0.14); color: var(--rejected-text); }
     .cc-tab-dot {
       width: 8px;
       height: 8px;
@@ -13301,7 +13310,8 @@ function openProjectDetailCC_(code) {
           closedItems.push(it);
         } else if (sc === 'open') {
           openItems.push(it);
-        } else if (sc === 'canceled' || sc === 'cancelled' || sc === 'cancel') {
+        } else if (sc.indexOf('reject') !== -1 || sc.indexOf('cancel') !== -1) {
+          // Rejected & Canceled dipisah dari Open: bukan pekerjaan yang masih berjalan
           otherItems.push(it);
         } else {
           openItems.push(it);
@@ -13340,6 +13350,7 @@ function renderCCDetailUI_() {
 
   var openCount = st.openItems.length;
   var closedCount = st.closedItems.length;
+  var rejCount = (st.otherItems || []).length;
   var totalCount = st.allItems.length;
 
   // Dapatkan opsi golongan yang ada di proyek ini untuk dropdown filter
@@ -13383,6 +13394,11 @@ function renderCCDetailUI_() {
             '<span class="cc-tab-dot dot-closed"></span>' +
             '<span>Closed</span>' +
             '<span class="cc-tab-count badge-closed">' + closedCount + '</span>' +
+          '</button>' +
+          '<button type="button" id="ccTabRejected" class="cc-detail-tab' + (st.activeTab === 'rejected' ? ' active-rejected' : '') + '" onclick="switchCCDetailTab_(\'rejected\')" title="Tampilkan dokumen Rejected dan Canceled">' +
+            '<span class="cc-tab-dot dot-rejected"></span>' +
+            '<span>Rejected / Cancel</span>' +
+            '<span class="cc-tab-count badge-rejected-tab">' + rejCount + '</span>' +
           '</button>' +
           '<button type="button" id="ccTabAll" class="cc-detail-tab' + (st.activeTab === 'all' ? ' active-all' : '') + '" onclick="switchCCDetailTab_(\'all\')" title="Tampilkan semua dokumen">' +
             '<span>Semua</span>' +
@@ -13516,6 +13532,10 @@ function switchCCDetailTab_(tab) {
   var btnOpen = document.getElementById('ccTabOpen');
   var btnClosed = document.getElementById('ccTabClosed');
   var btnAll = document.getElementById('ccTabAll');
+  var btnRej = document.getElementById('ccTabRejected');
+  if (btnRej) {
+    btnRej.className = 'cc-detail-tab' + (tab === 'rejected' ? ' active-rejected' : '');
+  }
 
   if (btnOpen) {
     btnOpen.className = 'cc-detail-tab' + (tab === 'open' ? ' active-open' : '');
@@ -13548,6 +13568,8 @@ function renderCCDetailRows_() {
     sourceList = st.openItems;
   } else if (st.activeTab === 'closed') {
     sourceList = st.closedItems;
+  } else if (st.activeTab === 'rejected') {
+    sourceList = st.otherItems || [];
   } else {
     // Tab "Semua": tampilkan Open di atas agar yang masih pending terlihat jelas lebih dulu
     sourceList = st.openItems.concat(st.closedItems, st.otherItems || []);
@@ -13590,7 +13612,7 @@ function renderCCDetailRows_() {
   // Update info text
   var infoEl = document.getElementById('ccDetailInfoText');
   if (infoEl) {
-    var tabLabel = st.activeTab === 'open' ? 'Open' : (st.activeTab === 'closed' ? 'Closed' : 'Semua');
+    var tabLabel = st.activeTab === 'open' ? 'Open' : (st.activeTab === 'closed' ? 'Closed' : (st.activeTab === 'rejected' ? 'Rejected / Cancel' : 'Semua'));
     var filterDesc = [];
     if (tf) {
       var typeSel = document.getElementById('ccDetailTypeFilter');
@@ -13618,6 +13640,8 @@ function renderCCDetailRows_() {
       emptyMsg = '<b>Luar biasa!</b> Semua pekerjaan telah Closed.';
     } else if (st.activeTab === 'closed') {
       emptyMsg = 'Belum ada dokumen yang berstatus Closed.';
+    } else if (st.activeTab === 'rejected') {
+      emptyMsg = 'Tidak ada dokumen berstatus Rejected atau Canceled.';
     } else {
       emptyMsg = 'Tidak ada dokumen yang tersedia.';
     }
@@ -13647,8 +13671,12 @@ function renderCCDetailRows_() {
                 }
               }
               return sHtml;
-            })() 
-          : '<span class="badge">' + esc(it.status || '-') + '</span>');
+            })()
+          : (sc.indexOf('reject') !== -1
+              ? '<span class="badge badge-rejected">' + esc(it.status) + '</span>'
+              : (sc.indexOf('cancel') !== -1
+                  ? '<span class="badge badge-superseded">' + esc(it.status) + '</span>'
+                  : '<span class="badge">' + esc(it.status || '-') + '</span>')));
 
     // Evaluasi & Normalisasi Link Dokumen
     var rawLink = String(it.link || '').trim();
@@ -13689,6 +13717,12 @@ function renderCCDetailRows_() {
       // Dokumen CLOSED tapi link belum diinput di sheet
       nfiHtml = esc(it.noNFI || '-');
       docActionHtml = '<span style="font-size:11px; color:var(--ink-muted); opacity:0.65; font-style:italic;">Belum ada link</span>';
+    } else if (sc.indexOf('reject') !== -1 || sc.indexOf('cancel') !== -1) {
+      // Rejected / Canceled: bukan antrean penutupan, tampilkan link jika ada
+      nfiHtml = '<span style="font-weight:600; color:var(--ink);">' + esc(it.noNFI || '-') + '</span>';
+      docActionHtml = cleanLink
+        ? '<button type="button" class="btn-action-icon" onclick="previewDocFromCC_(\'' + escAttr_(cleanLink) + '\', \'' + escAttr_(docLabel) + '\')" title="Lihat dokumen">Lihat</button>'
+        : '<span style="font-size:11px; color:var(--ink-muted);">-</span>';
     } else {
       // Dokumen OPEN / In Progress: belum ada berkas closed, cegah link salah pasang
       nfiHtml = '<span style="font-weight:600; color:var(--ink);">' + esc(it.noNFI || '-') + '</span>';
@@ -13878,7 +13912,7 @@ function exportCCDetailCSV_() {
         window.projStatusDonutInstance = new Chart(ctxDonut, {
           type: 'doughnut',
           data: {
-            labels: ['Closed', 'Open', 'Lain / Canceled'],
+            labels: ['Closed', 'Open', 'Rejected / Cancel'],
             datasets: [{
               data: [closedCount, openCount, otherCount],
               backgroundColor: ['#16a34a', '#dc2626', '#94a3b8'],
@@ -13921,7 +13955,7 @@ function exportCCDetailCSV_() {
           var s = String(it.status || '').toLowerCase();
           if (s.indexOf('closed') !== -1) {
             discMap[disc].closed++;
-          } else {
+          } else if (s.indexOf('reject') === -1 && s.indexOf('cancel') === -1) {
             discMap[disc].open++;
           }
         });
@@ -14275,7 +14309,7 @@ function exportCCDetailCSV_() {
         s.total += p.total || 0;
         s.open += p.open || 0;
         s.closed += p.closed || 0;
-        s.other += (p.canceled || 0) + (p.other || 0);
+        s.other += (p.canceled || 0) + (p.rejected || 0);
         s.nfi += p.totalNFI || 0;
         s.itr += p.totalITR || 0;
         s.mrir += p.totalMRIR || 0;
@@ -14628,7 +14662,7 @@ function exportCCDetailCSV_() {
       var stats = [
         { lbl: 'Closed', val: s.closed, col: '#16a34a', bg: '#f0fdf4' },
         { lbl: 'Open Aktif', val: s.open, col: '#dc2626', bg: '#fef2f2' },
-        { lbl: 'Canceled / Lain', val: s.other, col: '#64748b', bg: '#f1f5f9' }
+        { lbl: 'Rejected / Cancel', val: s.other, col: '#b45309', bg: '#fffbeb' }
       ];
       var bw = (CW - (sx - PAD) - 32 - 24) / 3;
       stats.forEach(function (st, i) {
@@ -15450,7 +15484,7 @@ function exportCCDetailCSV_() {
 
       var progress = t.total > 0 ? Math.round((t.closed / t.total) * 100) : 0;
       var totalMRIR = (typeof t.totalMRIR === 'number') ? t.totalMRIR : 0;
-      var otherCount = (t.canceled || 0) + (t.other || 0);
+      var rejCancelCount = (t.canceled || 0) + (t.rejected || 0);
 
       // Cari aging terlama global
       var maxAging = 0;
@@ -15544,7 +15578,8 @@ function exportCCDetailCSV_() {
                 '<div>' +
                   '<div style="font-size:17px; font-weight: 700; color:#16a34a; font-family:var(--font-mono); line-height:1.2;">' + Number(t.closed || 0).toLocaleString('id-ID') + ' Closed</div>' +
                   '<div style="font-size:13px; font-weight:700; color:#dc2626; font-family:var(--font-mono); margin-top:2px;">' + Number(t.open || 0).toLocaleString('id-ID') + ' Open Aktif</div>' +
-                  '<div style="font-size:11px; color:var(--ink-muted); margin-top:2px;">' + Number(otherCount).toLocaleString('id-ID') + ' Canceled / Lain</div>' +
+                  '<div style="font-size:12px; font-weight:700; color:#b45309; font-family:var(--font-mono); margin-top:2px;">' + Number(rejCancelCount).toLocaleString('id-ID') + ' Rejected / Cancel</div>' +
+                  (t.other ? '<div style="font-size:11px; color:var(--ink-muted); margin-top:2px;">' + Number(t.other).toLocaleString('id-ID') + ' Status Lain</div>' : '') +
                 '</div>' +
               '</div>' +
             '</div>' +
@@ -16090,7 +16125,7 @@ function renderBacklogCard_(res) {
 
   document.getElementById('backlogDetail').innerHTML = 
     '<b>' + res.open + '</b> Open · <b>' + res.other + '</b> Status Lain' +
-    (res.canceled > 0 ? ' · <b>' + res.canceled + '</b> Canceled' : '');
+    (((res.rejected || 0) + (res.canceled || 0)) > 0 ? ' · <b>' + ((res.rejected || 0) + (res.canceled || 0)) + '</b> Rejected / Cancel (tidak dihitung backlog)' : '');
 
   document.getElementById('backlogClosed').textContent = res.closed.toLocaleString('id-ID');
   document.getElementById('backlogAll').textContent = res.total.toLocaleString('id-ID');
