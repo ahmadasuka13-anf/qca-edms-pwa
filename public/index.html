@@ -5272,13 +5272,42 @@ tbody tr { transition: background-color 0.2s var(--ease-apple); }
 #panelCommand input.cc-search-input, #panelCommand select.cc-select,
 #panelCommand .cc-toolbar-right .btn { border-radius: 10px; }
 
+/* Laporan WhatsApp: lembar buram bergaya Apple */
+.ccr-overlay {
+  background: rgba(0, 0, 0, 0.32);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.ccr-sheet { border-radius: 20px; box-shadow: var(--shadow-float); animation: uxSheetIn 0.4s var(--ease-out-soft) both; }
+.ccr-head { padding: 14px 14px 14px 22px; border-bottom-color: var(--border); }
+.ccr-title { font-size: 17px; letter-spacing: -0.02em; }
+.ccr-close { border-radius: 50%; width: 34px; height: 34px; font-size: 20px; background: var(--surface-subtle); transition: background-color 0.2s var(--ease-apple); }
+.ccr-close:hover { background: var(--surface-hover); }
+.ccr-controls { padding: 16px 22px; gap: 14px 16px; border-bottom-color: var(--border); }
+.ccr-label { font-size: 11px; letter-spacing: 0.04em; color: var(--ink-muted); }
+.ccr-input { border-radius: 10px; padding: 9px 12px; border-color: var(--border); background: var(--surface-subtle); transition: border-color 0.2s var(--ease-apple), box-shadow 0.2s var(--ease-apple); }
+.ccr-input:focus { border-color: #163d78; box-shadow: 0 0 0 4px rgba(22, 61, 120, 0.14); outline: none; }
+.ccr-choice input { accent-color: #163d78; }
+:root[data-theme="dark"] .ccr-choice input { accent-color: #0a84ff; }
+.ccr-mgr { border-radius: 12px; border-color: var(--border); background: var(--surface-subtle); }
+.ccr-preview { padding: 18px; background: var(--surface); }
+.ccr-preview img { border-radius: 12px !important; box-shadow: var(--shadow-card) !important; }
+.ccr-actions { padding: 14px 22px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); gap: 10px; border-top-color: var(--border); background: color-mix(in srgb, var(--surface-card) 88%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+.ccr-actions .btn, .ccr-btn-sm { border-radius: 12px; }
+.ccr-actions .ccr-send { border-radius: 14px; font-weight: 600; }
+.ccr-actions .ccr-send:hover:not(:disabled) { background: #15803d; border-color: #15803d; box-shadow: 0 6px 18px rgba(22, 163, 74, 0.25); }
+
 @media (max-width: 640px) {
   .panel-wrapper { border-radius: 18px !important; padding: 20px 16px !important; }
   h2.panel-title { font-size: 20px !important; }
   .modal-box { border-radius: 20px 20px 0 0 !important; }
+  .ccr-sheet { border-radius: 20px 20px 0 0; }
+  .ccr-controls, .ccr-actions { padding-left: 16px; padding-right: 16px; }
+  #ccReportModal .ccr-input { border-radius: 10px !important; }
+  #ccReportModal .btn { border-radius: 12px !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .panel.active, .modal-overlay.show .modal-box { animation: none !important; }
+  .panel.active, .modal-overlay.show .modal-box, .ccr-sheet { animation: none !important; }
   .cc-project-card:hover, .project-card:hover, .deck-card:hover, .stat-card:hover { transform: none !important; }
 }
 
