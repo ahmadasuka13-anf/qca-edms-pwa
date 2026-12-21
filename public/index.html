@@ -14268,7 +14268,7 @@ function exportCCDetailCSV_() {
     var ccReportToken_ = 0;
     var ccReportSummaryText_ = '';    // teks pendamping gambar
     var ccReportFullText_ = '';       // laporan format teks saja
-    var ccReportOpts_ = { scope: '', format: 'image', aging: true, recipient: '' };
+    var ccReportOpts_ = { scope: '', format: 'image', aging: true, withText: true, recipient: '' };
     var CCR_RECIP_KEY_ = 'qccms_wa_recipients';
     var CCR_PREF_KEY_ = 'qccms_wa_report_prefs';
 
@@ -15114,13 +15114,14 @@ function exportCCDetailCSV_() {
         var p = JSON.parse(localStorage.getItem(CCR_PREF_KEY_) || '{}') || {};
         if (p.format === 'text' || p.format === 'image') ccReportOpts_.format = p.format;
         if (typeof p.aging === 'boolean') ccReportOpts_.aging = p.aging;
+        if (typeof p.withText === 'boolean') ccReportOpts_.withText = p.withText;
         if (typeof p.recipient === 'string') ccReportOpts_.recipient = p.recipient;
       } catch (e) { /* abaikan */ }
     }
     function saveCCReportPrefs_() {
       try {
         localStorage.setItem(CCR_PREF_KEY_, JSON.stringify({
-          format: ccReportOpts_.format, aging: ccReportOpts_.aging, recipient: ccReportOpts_.recipient
+          format: ccReportOpts_.format, aging: ccReportOpts_.aging, withText: ccReportOpts_.withText, recipient: ccReportOpts_.recipient
         }));
       } catch (e) { /* abaikan */ }
     }
@@ -15200,6 +15201,8 @@ function exportCCDetailCSV_() {
       }
       var dl = document.getElementById('ccrBtnDownload');
       if (dl) dl.style.display = isText ? 'none' : '';
+      var wtw = document.getElementById('ccrWithTextWrap');
+      if (wtw) wtw.style.display = isText ? 'none' : '';
       var acts = dl ? dl.parentNode : null;
       if (acts) acts.style.gridTemplateColumns = isText ? 'repeat(2, minmax(0, 1fr))' : '';
       var cp = document.getElementById('ccReportCopyBtn');
@@ -15226,8 +15229,9 @@ function exportCCDetailCSV_() {
               '<div><span class="ccr-label">FORMAT</span><div class="ccr-choices">' +
                 '<label class="ccr-choice"><input type="radio" name="ccrFormat" value="image" onchange="regenerateCCReport_()"> Gambar</label>' +
                 '<label class="ccr-choice"><input type="radio" name="ccrFormat" value="text" onchange="regenerateCCReport_()"> Teks saja</label></div></div>' +
-              '<div><span class="ccr-label">LAMPIRAN</span>' +
-                '<label class="ccr-choice"><input type="checkbox" id="ccrAging" onchange="regenerateCCReport_()"> Dokumen open terlama</label></div>' +
+              '<div><span class="ccr-label">LAMPIRAN</span><div class="ccr-choices">' +
+                '<label class="ccr-choice"><input type="checkbox" id="ccrAging" onchange="regenerateCCReport_()"> Dokumen open terlama</label>' +
+                '<label class="ccr-choice" id="ccrWithTextWrap"><input type="checkbox" id="ccrWithText" onchange="readCCReportControls_()"> Sertakan teks laporan</label></div></div>' +
               '<div class="ccr-full"><label for="ccrRecipient" class="ccr-label">PENERIMA</label>' +
                 '<div class="ccr-recip-row"><select id="ccrRecipient" class="ccr-input" onchange="onCCRecipientChange_()"></select>' +
                 '<button type="button" class="btn btn-secondary ccr-btn-sm" onclick="toggleCCRecipMgr_()">Kelola</button></div></div>' +
@@ -15281,6 +15285,7 @@ function exportCCDetailCSV_() {
       var radios = document.getElementsByName('ccrFormat');
       for (var i = 0; i < radios.length; i++) radios[i].checked = (radios[i].value === ccReportOpts_.format);
       document.getElementById('ccrAging').checked = !!ccReportOpts_.aging;
+      document.getElementById('ccrWithText').checked = !!ccReportOpts_.withText;
       document.getElementById('ccrRecipMgr').style.display = 'none';
       renderCCRecipients_();
 
@@ -15298,6 +15303,8 @@ function exportCCDetailCSV_() {
       for (var i = 0; i < radios.length; i++) if (radios[i].checked) ccReportOpts_.format = radios[i].value;
       var ag = document.getElementById('ccrAging');
       if (ag) ccReportOpts_.aging = ag.checked;
+      var wt = document.getElementById('ccrWithText');
+      if (wt) ccReportOpts_.withText = wt.checked;
       saveCCReportPrefs_();
     }
 
@@ -15436,10 +15443,21 @@ function exportCCDetailCSV_() {
         return;
       }
       if (!ccReportReady_()) return;
+      var withText = !!ccReportOpts_.withText;
       var files = ccReportShareFiles_();
       if (files.length) {
-        if (phone) showToast('Pilih WhatsApp lalu chat ' + (ccRecipientName_(phone) || ('+' + phone)) + '.', 'success');
-        navigator.share({ files: files, title: 'Laporan Status QA/QC', text: ccReportSummaryText_ })
+        var shareData = { files: files, title: 'Laporan Status QA/QC' };
+        if (withText) {
+          shareData.text = ccReportSummaryText_;
+          // WhatsApp sering membuang teks saat ada lampiran gambar, jadi teks juga disalin
+          // agar bisa ditempel sebagai keterangan. Tidak ditunggu: share harus tetap dalam satu klik.
+          try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ccReportSummaryText_).catch(function () {}); } catch (e) { /* abaikan */ }
+        }
+        var who = phone ? ('chat ' + (ccRecipientName_(phone) || ('+' + phone))) : 'chat tujuan';
+        showToast(withText
+          ? 'Pilih WhatsApp lalu ' + who + '. Teks laporan sudah disalin: jika tidak ikut, tempel di kolom keterangan.'
+          : 'Pilih WhatsApp lalu ' + who + '.', 'success');
+        navigator.share(shareData)
           .catch(function (err) {
             if (err && err.name === 'AbortError') return;
             fallbackShareCCReport_(phone);
@@ -15452,8 +15470,9 @@ function exportCCDetailCSV_() {
     function fallbackShareCCReport_(phone) {
       downloadCCImageReport_();
       var n = ccReportPages_.length;
-      showToast((n > 1 ? n + ' gambar' : 'Gambar') + ' sudah diunduh. Lampirkan di chat WhatsApp yang terbuka.', 'success');
-      openCCWaChat_(phone, ccReportSummaryText_);
+      showToast((n > 1 ? n + ' gambar' : 'Gambar') + ' sudah diunduh. Lampirkan di chat WhatsApp yang terbuka' +
+        (ccReportOpts_.withText ? '; teks laporan sudah terisi di kolom pesan.' : '.'), 'success');
+      openCCWaChat_(phone, ccReportOpts_.withText ? ccReportSummaryText_ : '');
     }
 
     /** Salin ke clipboard untuk ditempel (Ctrl+V) di WhatsApp Web/Desktop. */
