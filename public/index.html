@@ -5297,6 +5297,49 @@ tbody tr { transition: background-color 0.2s var(--ease-apple); }
 .ccr-actions .ccr-send { border-radius: 14px; font-weight: 600; }
 .ccr-actions .ccr-send:hover:not(:disabled) { background: #15803d; border-color: #15803d; box-shadow: 0 6px 18px rgba(22, 163, 74, 0.25); }
 
+/* Command Center: kartu lembut, ruang lega, menu buram */
+#panelCommand .cc-toolbar { background: var(--surface-subtle); border-color: transparent; padding: 12px; }
+#panelCommand input.cc-search-input, #panelCommand select.cc-select { background-color: var(--surface-card); border-color: var(--border); }
+#panelCommand input.cc-search-input:focus, #panelCommand select.cc-select:focus { box-shadow: 0 0 0 4px rgba(22, 61, 120, 0.14); }
+#panelCommand .cc-deck, #panelCommand .cc-charts-deck { gap: 20px; }
+#panelCommand .deck-card { padding: 22px 24px; border-color: var(--border); box-shadow: var(--shadow-card); }
+#panelCommand .card-title { font-size: 14px; font-weight: 600; margin-bottom: 16px; }
+#panelCommand .doc-metric-row { border-radius: 12px; border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; padding: 10px 14px; transition: background-color 0.2s var(--ease-apple); }
+#panelCommand .doc-metric-val { font-variant-numeric: tabular-nums; }
+#panelCommand .grid-disciplines { gap: 8px; }
+#panelCommand .disc-cell { border-radius: 10px; border-color: transparent; padding: 8px 12px; transition: background-color 0.2s var(--ease-apple), box-shadow 0.2s var(--ease-apple); }
+#panelCommand .disc-cell:hover { background: var(--surface-hover); border-color: transparent; }
+#panelCommand .disc-cell.active-disc { box-shadow: 0 0 0 2px #163d78; }
+:root[data-theme="dark"] #panelCommand .disc-cell.active-disc { box-shadow: 0 0 0 2px #0a84ff; background: rgba(10, 132, 255, 0.14) !important; }
+#panelCommand .cc-chart-card { padding: 20px 22px; border-color: var(--border); box-shadow: var(--shadow-card); }
+#panelCommand .cc-chart-head { border-bottom: none; padding-bottom: 0; margin-bottom: 14px; }
+#panelCommand .cc-chart-title { font-size: 14px; font-weight: 600; }
+#panelCommand .cc-projects-grid { gap: 18px; }
+#panelCommand .cc-project-card { padding: 18px; border-color: var(--border); }
+#panelCommand .cc-card-code { letter-spacing: -0.01em; }
+#panelCommand .cc-mini-stats { border-radius: 12px; border-color: transparent; padding: 8px 4px; }
+#panelCommand .cc-mini-stat { border-radius: 8px !important; padding: 2px 0; }
+#panelCommand .cc-progress-bar-bg { height: 6px; border-radius: 3px; }
+#panelCommand .cc-progress-bar-fill { border-radius: 3px; transition: width 0.6s var(--ease-out-soft); }
+#panelCommand .cc-card-footer { border-top-color: var(--border); padding-top: 10px; }
+#panelCommand .cc-detail-section { border-top-color: var(--border); }
+#panelCommand .cc-dropdown-menu {
+  border-radius: 14px; padding: 6px; border-color: var(--border); box-shadow: var(--shadow-float);
+  background: color-mix(in srgb, var(--surface-card) 90%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+}
+#panelCommand .cc-dropdown-item { border-radius: 8px; padding: 9px 12px; }
+#panelCommand .cc-dropdown-item:hover { background: var(--surface-hover); color: var(--ink); }
+#analyticsProjectBanner { border-radius: 18px !important; padding: 16px 20px !important; box-shadow: var(--shadow-card) !important; }
+#analyticsProjectBanner button { border-radius: 10px !important; }
+#analyticsChartsWrapper div[style*="border-radius:14px"], #backlogCard { border-radius: 18px !important; border-color: var(--border) !important; box-shadow: var(--shadow-card) !important; }
+#analyticsChartsWrapper div[style*="min-width:110px"] { border-radius: 12px !important; border-color: transparent !important; transition: transform 0.25s var(--ease-apple); }
+#analyticsChartsWrapper div[style*="min-width:110px"][onclick]:hover { transform: translateY(-1px); }
+.cc-detail-tab { border-radius: 8px; transition: background-color 0.2s var(--ease-apple), color 0.2s var(--ease-apple), border-color 0.2s var(--ease-apple); }
+#drillModal { -webkit-backdrop-filter: blur(12px) !important; backdrop-filter: blur(12px) !important; background: rgba(0, 0, 0, 0.32) !important; }
+#drillModal > div { border-radius: 20px !important; box-shadow: var(--shadow-float) !important; animation: uxSheetIn 0.4s var(--ease-out-soft) both; }
+#drillModal > div > button { border-radius: 50% !important; }
+
 @media (max-width: 640px) {
   .panel-wrapper { border-radius: 18px !important; padding: 20px 16px !important; }
   h2.panel-title { font-size: 20px !important; }
@@ -5305,9 +5348,13 @@ tbody tr { transition: background-color 0.2s var(--ease-apple); }
   .ccr-controls, .ccr-actions { padding-left: 16px; padding-right: 16px; }
   #ccReportModal .ccr-input { border-radius: 10px !important; }
   #ccReportModal .btn { border-radius: 12px !important; }
+  #panelCommand .deck-card, #panelCommand .cc-chart-card { padding: 18px 16px; }
+  #panelCommand .cc-deck, #panelCommand .cc-charts-deck, #panelCommand .cc-projects-grid { gap: 14px; }
+  #panelCommand .cc-toolbar { padding: 10px; }
+  #drillModal > div { margin: 12px auto !important; padding: 18px 14px !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .panel.active, .modal-overlay.show .modal-box, .ccr-sheet { animation: none !important; }
+  .panel.active, .modal-overlay.show .modal-box, .ccr-sheet, #drillModal > div { animation: none !important; }
   .cc-project-card:hover, .project-card:hover, .deck-card:hover, .stat-card:hover { transform: none !important; }
 }
 
